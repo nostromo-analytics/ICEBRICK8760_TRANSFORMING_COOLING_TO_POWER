@@ -4,12 +4,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ICEBRICK8760 — Advanced Thermal Management for Datacenters and AI Factories</title>
+<title>ICEBRICK8760 - DELTA</title>
 <meta name="claude:search" content="An 8760-hour simulator for ice thermal storage at data centers: pick a site on a US map, set the IT load, cooling cascade, hall type (air, liquid, or an air hall and a liquid hall together) and supply temperatures, then read how much IT capacity the ice frees under the same grid connection. A step-by-step wizard leads to zoomable year and design-day charts, sizing tables and a PDF report.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <script src="icebrick-weather-real.js"></script>
+<script src="icebrick-weather-years.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js" crossorigin="anonymous"></script>
@@ -698,7 +699,7 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;
         <div class="slrow" style="margin-top:14px">
           <div class="sl">
             <label>Liquid-cooled share of the IT <span class="val" id="v_hy_liq">30%</span></label>
-            <input type="range" id="i_hy_liq" min="10" max="90" step="5" value="30">
+            <input type="range" id="i_hy_liq" min="10" max="90" step="5" value="70">
             <div class="hint">A share of the heat, not of the racks: 1.5 MW of a 5 MW hall can be only 12 racks at 125 kW. The rest of the IT is on air.</div>
           </div>
           <div class="sl">
@@ -2139,7 +2140,7 @@ function copAt(o,FWS,p,x,hd,spray){
 //  which is a materially better place on the part-load curve than 100%, and this tool
 //  prices every hour from there instead of pretending the machines are pinned.
 const PLANT_RATIO=1.2;
-const VER='322'; const VER_NAME='Delta version';   // V3.00: the counter jumps to 3 (decided 8 Dec 2026); +0.01 per version from here
+const VER='324'; const VER_NAME='Delta version';   // V3.00: the counter jumps to 3 (decided 8 Dec 2026); +0.01 per version from here
 const VER_LABEL=VER[0]+'.'+VER.slice(1);   // v2.01: the run code keeps the integer build (201); the page shows 2.01
 // v144 NIGHT-FOGGING MODE. Third dispatch goal on the adiabatic cascade: the night wet free-cooling
 // stage runs to its full depth and the only water rule is a cap on the change in SITE WUE - added
@@ -2221,7 +2222,7 @@ function yearStampTxt(){ try{ const ty=typicalYear(W.hub), y=ty.yearCal;
       if(n) t2=y+' goes '+mx.toFixed(2)+' MW over the '+ceil.toFixed(2)+' MW design ceiling in '+n+' h'; }
     return {t,tn,t2,warn:!!t2}; }
   if(W.opYear!=='last'&&wxrHas(W.hub)){ const dy=designN(W.hub,W.N).yearCal;
-    if(dy&&dy!==y) return {t:y+' \u00b7 last measured year: design year '+dy+' is not in this weather file (icebrick-weather-real.js)',warn:true}; }
+    if(dy&&dy!==y) return {t:y+' \u00b7 last measured year: design year '+dy+' is not in this weather file (icebrick-weather-real.js + icebrick-weather-years.js)',warn:true}; }
   return {t:y+(ty.real?' \u00b7 last measured year':' \u00b7 typical year (synthetic)'),warn:false}; }catch(e){ return null; } }
 const yearStamp={id:'yearStamp',afterDraw(ch){ const S0=yearStampTxt(); if(!S0)return; const g=ch.ctx, a=ch.chartArea, dark=(S.theme!=='light');
   const t2=(ch.config.options.plugins&&ch.config.options.plugins.yearStampAfter)?(S0.t2||''):'';
@@ -2303,7 +2304,7 @@ function waterLitres(o,FWS,p,fChillOverride,wet){
 
 // ---------- UI state ----------
 const S={units:'metric',theme:'light'};
-const W={ddIce:true,yearBasis:false,chgFlat:null,nfc:false,nfb:false,nfMW:0,hub:'nova',IT:100,hc:1.0,chS:22,chE:10,cascade:1,autoWin:true,opYear:'design',pvOn:false,pvMW:10,ch:'yvfa',hall:'liquid',liqPct:30,RSa:15.5,prio:'liquid',RS:30,RSmax:35,FWS:26,FWShi:26,cduap:4,oh:0.10,N:20,mult:1,hdr:0,hdT:90,gc:0,pePct:80,peMode:'it',wmode:'water',pads:'both'};
+const W={ddIce:true,yearBasis:false,chgFlat:null,nfc:false,nfb:false,nfMW:0,hub:'nova',IT:100,hc:1.0,chS:22,chE:10,cascade:1,autoWin:true,opYear:'design',pvOn:false,pvMW:10,ch:'yvfa',hall:'hybrid',liqPct:70,RSa:15.5,prio:'air',RS:30,RSmax:35,FWS:26,FWShi:26,cduap:4,oh:0.10,N:20,mult:1,hdr:0,hdT:90,gc:0,pePct:80,peMode:'it',wmode:'water',pads:'both'};
 function P(){return {IT_kW:W.IT*1000, hc:W.hc, FWS:W.FWS, FWShi:Math.max(W.FWShi,W.FWS),
   wmode:(W.cascade===2?((W.wmode||'pw')==='night'?'power':(W.wmode||'pw')):'power'),
   nf:(W.cascade===2&&W.wmode==='night'), nfCap:(W.nfCap!=null?W.nfCap:NF_CAP_DEFAULT), pkw:(W.cascade===2?Math.max(0,(W.pkw||0)/100):0),
@@ -4949,7 +4950,7 @@ function runFromCode(){
   if(W.hall!==o.hall){W.hall=o.hall;}
   W.ch=o.ch||'yvfa'; try{syncChSel();}catch(e){}
   W.opYear=o.opYear||'last'; W.autoWin=!!o.autoWin; try{syncAwSel();}catch(e){} W.pvOn=!!o.pvOn; if(o.pvMW>0)W.pvMW=o.pvMW; try{syncPV();}catch(e){}
-  if(o.hall==='hybrid'){ const h=o.hy||{liq:30,rsa:15.5,prio:'liquid'}; W.liqPct=h.liq; W.RSa=h.rsa; W.RRa=(h.rra!=null?h.rra:null); W.prio=h.prio; }
+  if(o.hall==='hybrid'){ const h=o.hy||{liq:70,rsa:15.5,prio:'air'}; W.liqPct=h.liq; W.RSa=h.rsa; W.RRa=(h.rra!=null?h.rra:null); W.prio=h.prio; }
   W.cduap=o.hall==='air'?0:o.cduap; W.RS=o.RS; W.RSmax=o.RSmax;
   W.oh=o.oh; W.hdr=o.hdr||0; W.chS=o.chS; W.chE=o.chE; W.N=o.N; W.mult=o.mult;
   W.gc=o.gc||0; W.pePct=o.pePct||80; W.peMode=(o.gc>0?'grid':'it');
@@ -8256,7 +8257,7 @@ function mountNbAnim(rootId,scen,statusId){
 mountNbAnim('animA',1,'animA_st');
 mountNbAnim('animB',2,'animB_st');
 
-applyHall(); syncWizLabels(); recap(); dots(); goStep(0); applyTheme();
+applyHall(); try{syncHyb();}catch(e){} syncWizLabels(); recap(); dots(); goStep(0); applyTheme();
 function syncHver(){ document.querySelectorAll('.hver').forEach(e=>e.textContent='V'+VER_LABEL+' \u00b7 '+VER_NAME+(W.yearBasis?' \u00b7 year '+opYearCal():(W.ddIce?((typeof wxrWeeks==='function'&&wxrWeeks(W.hub))?' \u00b7 design week':' \u00b7 ice-day'):''))); }
 syncHver();
   if(WXR){const f=document.getElementById('foot_note');
@@ -9277,7 +9278,7 @@ function wlPaint(){
   const tag=`${HUBS[W.hub].name} · N${W.N} design day ${r.dn.dateStr} · ${W.IT} MW IT · supply ${tA1(p.FWS)}`;
   $('wl_d1_tag').textContent=tag;
   $('wl_y_tag').textContent=`${HUBS[W.hub].name} · typical year ${r.yr.yearCal||''} · trim ${fmtInt(r.trimH)} h, ${fmtInt(r.trimTonh)} ton-h`;
-  $('wl_d_note').innerHTML=`Only the trim is drawn, the part of the load the dry coolers cannot carry, from 19:00 the evening before. <b>Red</b> is what the customer&rsquo;s trim chillers still run with IceBrick; <b>light blue</b> on top of it is the share IceBrick discharges, so the two together are the trim as it stands today. <b>Dark blue</b> is the ice builders refilling the store. The dashed red line is the plant the customer installs today, ${fmtInt(r.rtTrim)} RT; the solid red line is the ${fmtInt(r.rtAfter)} RT he installs with IceBrick.`;
+  $('wl_d_note').innerHTML=`Only the trim is drawn, the part of the load the dry coolers cannot carry, from 19:00 the evening before. ${(R.p&&R.p.hyb)?'<b>Red</b> is the air hall&rsquo;s chillers and <b>purple</b> the liquid hall&rsquo;s trim chillers still running with IceBrick; the ice serves the '+({air:'air hall first',split:'two halls pro rata to their chiller duty'}[R.p.prio]||'liquid hall first')+'. <b>':'<b>Red</b> is what the customer&rsquo;s trim chillers still run with IceBrick. <b>'}Light blue</b> on top of it is the share IceBrick discharges, so the two together are the trim as it stands today. <b>Dark blue</b> is the ice builders refilling the store. The dashed red line is the plant the customer installs today, ${fmtInt(r.rtTrim)} RT; the solid red line is the ${fmtInt(r.rtAfter)} RT he installs with IceBrick.`;
   $('wl_y_note').innerHTML=`The pale red area is the trim a chiller plant carries today, hour by hour; the red line inside it is what is left for the customer&rsquo;s chillers with IceBrick. Light blue is IceBrick discharging, dark blue the ice builders charging. The two dashed lines are the installed trim plant, before (${fmtInt(r.rtTrim)} RT) and after (${fmtInt(r.rtAfter)} RT). Drag across the chart to zoom, or move either end of the range below.`;
   $('wl_meth').innerHTML=`<b>Weather.</b> The design day is the hottest day in the last ${W.N} years of record for ${HUBS[W.hub].name}; the year is the typical year used in the rest of this report. `+
     `<b>Trim duty.</b> The dry coolers leave water ${FIX.appr} K above the dry-bulb; whatever they cannot bring down to ${tA1(p.FWS)} supply is the trim, in tons of refrigeration at the evaporator. `+
@@ -9294,20 +9295,33 @@ function wlCharts(){
   const yMax=step(Math.max(r.rtTrim,r.bldRT,...res.map((v,i)=>v+disD[i]),...chgD)*1.12);
   const tip=()=>({...ttBase(),callbacks:{label:x=>x.raw==null?null:` ${x.dataset.label}: ${fmtInt(x.raw)} RT`}});
   if(chWlD1){chWlD1.destroy();chWlD1=null;} killChart('cWlD1');
-  chWlD1=new Chart($('cWlD1'),{data:{labels:lab,datasets:[
-    {type:'bar',label:'Trim chillers running, with IceBrick',data:res,backgroundColor:c.chiller,stack:'s',barPercentage:1,categoryPercentage:.86,order:3},
+  // V3.23 AIR HALL + LIQUID HALL: the chillers still running are split by hall, in the order the ice serves them (hybCut)
+  const HYw=!!(R.p&&R.p.hyb); let resA=null,resL=null,pkA0=0,pkL0=0,pkA1=0,pkL1=0;
+  if(HYw){ resA=[]; resL=[];
+    for(let i=0;i<lab.length;i++){ const o={T:d.amb[i],WB:d.wb[i],hh:i%24,m:(d.dn&&d.dn.m)||6};
+      const cu=hybCut(o,R.p,d.iceTh[i]||0), H=cu.H;
+      resA.push(cu.resA/TON_KW); resL.push(cu.resL/TON_KW);
+      pkA0=Math.max(pkA0,H.thA/TON_KW); pkL0=Math.max(pkL0,H.thL/TON_KW); pkA1=Math.max(pkA1,cu.resA/TON_KW); pkL1=Math.max(pkL1,cu.resL/TON_KW); } }
+  const resDs=HYw?[
+    {type:'bar',label:'Air hall chillers running, with IceBrick',data:resA,backgroundColor:c.chiller,stack:'s',barPercentage:1,categoryPercentage:.86,order:3},
+    {type:'bar',label:'Liquid hall trim chillers running, with IceBrick',data:resL,backgroundColor:HYB_COL.liq,stack:'s',barPercentage:1,categoryPercentage:.86,order:3}]
+   :[{type:'bar',label:'Trim chillers running, with IceBrick',data:res,backgroundColor:c.chiller,stack:'s',barPercentage:1,categoryPercentage:.86,order:3}];
+  chWlD1=new Chart($('cWlD1'),{data:{labels:lab,datasets:resDs.concat([
     {type:'bar',label:'IceBrick discharging',data:disD,backgroundColor:c.disB,stack:'s',barPercentage:1,categoryPercentage:.86,order:3},
     {type:'bar',label:'Ice builders charging',data:chgD,backgroundColor:c.chgB,stack:'s',barPercentage:1,categoryPercentage:.86,order:3},
     {type:'line',label:'Trim chillers installed today',data:lab.map(()=>r.rtTrim),borderColor:c.chiller,borderDash:[6,4],borderWidth:1.6,pointRadius:0,stack:'l1',order:0},
     {type:'line',label:'Trim chillers installed with IceBrick',data:lab.map(()=>r.rtAfter),borderColor:c.chiller,borderWidth:2,pointRadius:0,stack:'l2',order:0},
     {type:'line',label:'Ice builders installed',data:lab.map(()=>r.bldRT),borderColor:c.chgB,borderDash:[3,3],borderWidth:1.2,pointRadius:0,stack:'l3',order:0}
-  ]},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{intersect:false,mode:'index'},
+  ])},options:{responsive:true,maintainAspectRatio:false,animation:false,interaction:{intersect:false,mode:'index'},
     plugins:{legend:{display:false},zoom:adZoom(),tooltip:tip()},
     scales:{x:{stacked:true,grid:{display:false},ticks:{color:c.tick,maxRotation:0,autoSkip:true,maxTicksLimit:13}},
       y:{stacked:true,min:0,max:yMax,grid:{color:c.grid},ticks:{color:c.tick},title:{display:true,text:'trim duty, RT',color:c.tick}}}}});
   adRange('wl_d1_rng',chWlD1,lab.length,i=>lab[i]);
-  buildLegend($('wl_d1_legend'),chWlD1,[{lb:'Trim chillers running, with IceBrick',col:c.chiller,i:0},{lb:'IceBrick discharging',col:c.disB,i:1},{lb:'Ice builders charging',col:c.chgB,i:2},
-    {lb:'Trim chillers today '+fmtInt(r.rtTrim)+' RT',col:c.chiller,i:3,dash:true},{lb:'Trim chillers with IceBrick '+fmtInt(r.rtAfter)+' RT',col:c.chiller,i:4},{lb:'Ice builders '+fmtInt(r.bldRT)+' RT',col:c.chgB,i:5,dash:true}]);
+  { const k=HYw?1:0;
+    buildLegend($('wl_d1_legend'),chWlD1,(HYw?[{lb:'Air hall chillers running, with IceBrick \u00b7 peak '+fmtInt(pkA1)+' RT (today '+fmtInt(pkA0)+')',col:c.chiller,i:0},
+        {lb:'Liquid hall trim chillers running, with IceBrick \u00b7 peak '+fmtInt(pkL1)+' RT (today '+fmtInt(pkL0)+')',col:HYB_COL.liq,i:1}]
+      :[{lb:'Trim chillers running, with IceBrick',col:c.chiller,i:0}]).concat([{lb:'IceBrick discharging',col:c.disB,i:1+k},{lb:'Ice builders charging',col:c.chgB,i:2+k},
+    {lb:'Trim chillers today '+fmtInt(r.rtTrim)+' RT',col:c.chiller,i:3+k,dash:true},{lb:'Trim chillers with IceBrick '+fmtInt(r.rtAfter)+' RT',col:c.chiller,i:4+k},{lb:'Ice builders '+fmtInt(r.bldRT)+' RT',col:c.chgB,i:5+k,dash:true}])); }
   $('wl_d1_reset').onclick=()=>{chWlD1.resetZoom(); chWlD1.$adSync();};
   if(chWlY){chWlY.destroy();chWlY=null;} killChart('cWlY');
   chWlY=new Chart($('cWlY'),{type:'line',data:{labels:HRS8,datasets:[
