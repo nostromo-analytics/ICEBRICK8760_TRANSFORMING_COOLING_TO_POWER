@@ -11,6 +11,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500;600&family=Caveat:wght@600&display=swap" rel="stylesheet">
 <script src="icebrick-weather-real.js"></script>
 <script src="icebrick-weather-years.js"></script>
+<script src="icebrick-weather-solar.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js" crossorigin="anonymous"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js" crossorigin="anonymous"></script>
@@ -1491,6 +1492,7 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;
 
       <div class="wlhead" id="wl_head"></div>
       <div class="wlbars" id="wl_bars"></div>
+      <div id="wl_rep"></div>
 
       <div class="panel" style="margin-top:16px">
         <div class="chead">
@@ -2140,7 +2142,7 @@ function copAt(o,FWS,p,x,hd,spray){
 //  which is a materially better place on the part-load curve than 100%, and this tool
 //  prices every hour from there instead of pretending the machines are pinned.
 const PLANT_RATIO=1.2;
-const VER='324'; const VER_NAME='Delta version';   // V3.00: the counter jumps to 3 (decided 8 Dec 2026); +0.01 per version from here
+const VER='329'; const VER_NAME='Delta version';   // V3.00: the counter jumps to 3 (decided 8 Dec 2026); +0.01 per version from here
 const VER_LABEL=VER[0]+'.'+VER.slice(1);   // v2.01: the run code keeps the integer build (201); the page shows 2.01
 // v144 NIGHT-FOGGING MODE. Third dispatch goal on the adiabatic cascade: the night wet free-cooling
 // stage runs to its full depth and the only water rule is a cap on the change in SITE WUE - added
@@ -2234,7 +2236,7 @@ const yearStamp={id:'yearStamp',afterDraw(ch){ const S0=yearStampTxt(); if(!S0)r
   g.fillStyle=warn?(dark?'#5a1d1d':'#fdecec'):(dark?'rgba(20,24,30,.85)':'rgba(255,255,255,.88)'); g.fillRect(x,y,w,hgt);
   g.strokeStyle=warn?'#d64545':(dark?'#3f4d5a':'#c9d3dc'); g.lineWidth=1; g.strokeRect(x+.5,y+.5,w-1,hgt-1);
   g.textBaseline='middle'; L.forEach((l,k)=>{ g.font=l[1]; g.fillStyle=l[2]; g.fillText(l[0],x+8,y+11.5+k*17,w-16); }); g.restore(); }};
-const HYB_COL={liq:'#7c3aed',liqEdge:'#4c1d95',air:'#d64545',ice:'#1d4ed8'};   // V3.00: liquid hall violet (orange read as a pale edge of the red)
+const HYB_COL={liq:'#a78bfa',liqEdge:'#7c3aed',air:'#d64545',ice:'#1e3a8a'};   // V3.26 lavender liquid hall + navy charging: the old violet and blue read as one colour   // V3.00: liquid hall violet (orange read as a pale edge of the red)
 // v2.43 the two chiller groups as stacked bands under a facility line: an invisible floor (the line less both groups and,
 // with IceBrick, the ice circuit), then the liquid hall, then the air hall. Appended after a chart's own datasets so its
 // absolute fill targets are untouched. Returns the legend items.
@@ -2242,12 +2244,12 @@ function hybBands(ds,top,L,A,I,tag,ice){
   const n=ds.length, fl=top.map((v,i)=>v-L[i]-A[i]-(I?I[i]:0)), ar=fl.map((v,i)=>v+A[i]), lq=ar.map((v,i)=>v+L[i]);
   ds.push({label:'floor',data:fl,borderColor:'transparent',backgroundColor:'transparent',borderWidth:0,pointRadius:0,fill:false,tension:0,order:20,noTip:true});
   ds.push({label:'Air hall \u00b7 chillers'+tag,data:ar,grpVals:A,borderColor:'transparent',backgroundColor:'rgba(214,69,69,.30)',borderWidth:0,pointRadius:0,fill:{target:n},tension:0,order:19});
-  ds.push({label:'Liquid hall \u00b7 trim chillers'+tag,data:lq,grpVals:L,borderColor:HYB_COL.liqEdge,segment:{borderColor:x=>(L[x.p0DataIndex]>0.005||L[x.p1DataIndex]>0.005)?HYB_COL.liqEdge:'transparent'},backgroundColor:'rgba(124,58,237,.82)',borderWidth:1,pointRadius:0,fill:{target:n+1},tension:0,order:18});
+  ds.push({label:'Liquid hall \u00b7 trim chillers'+tag,data:lq,grpVals:L,borderColor:HYB_COL.liqEdge,segment:{borderColor:x=>(L[x.p0DataIndex]>0.005||L[x.p1DataIndex]>0.005)?HYB_COL.liqEdge:'transparent'},backgroundColor:'rgba(167,139,250,.78)',borderWidth:1,pointRadius:0,fill:{target:n+1},tension:0,order:18});
   const items=[{lb:`Air hall \u00b7 chillers on ${tA1(R.p.FWSa)} chilled water${tag} (right axis reads it from 0)`,col:'rgba(214,69,69,.55)',i:n+1},
           {lb:`Liquid hall \u00b7 trim chillers on ${tA1(R.p.FWS)} facility water${tag}, added on top`,col:HYB_COL.liq,i:n+2}];
   if(I&&ice){ const ic=lq.map((v,i)=>v+I[i]);   // V3.03: the ice circuit closes the stack onto the facility line
-    ds.push({label:'IceBrick \u00b7 ice builders charging, circuit pump',data:ic,grpVals:I,borderColor:'transparent',backgroundColor:'rgba(29,78,216,.80)',borderWidth:0,pointRadius:0,fill:{target:n+2},tension:0,order:17});
-    items.push({lb:'IceBrick \u00b7 ice builders charging at night, ice-circuit pump while discharging, on top',col:'#1d4ed8',i:n+3}); }
+    ds.push({label:'IceBrick \u00b7 ice builders charging, circuit pump',data:ic,grpVals:I,borderColor:'transparent',backgroundColor:'rgba(30,58,138,.90)',borderWidth:0,pointRadius:0,fill:{target:n+2},tension:0,order:17});
+    items.push({lb:'IceBrick \u00b7 ice builders charging at night, ice-circuit pump while discharging, on top',col:'#1e3a8a',i:n+3}); }
   return items;
 }
 // Each stage sheds a BAND of the loop ΔT: dry cooler down to (dry-bulb + approach), the evaporative
@@ -3602,8 +3604,8 @@ function C(){const L=S.theme==='light';
     chiller:L?'#d64545':'#ef6b6b', ghost:L?'#b9c6d1':'#3f4d5a',
     it:L?'#aebcc7':'#3a4a58', anc:L?'#8a9aa8':'#5d6e7c', cdu:L?'#5a8f47':'#7fb069',
     pri:L?'#3e6f9e':'#5b8db8', dry:L?'#7c69b0':'#a894e0', twr:L?'#0d9488':'#2dd4bf',
-    mech:L?'#111111':'#e8eef4', chgB:L?'#1d4ed8':'#3b82f6', disB:L?'#0ea5e9':'#7dd3fc',
-    chgFill:L?'rgba(29,78,216,.50)':'rgba(59,130,246,.45)',
+    mech:L?'#111111':'#e8eef4', chgB:L?'#1e3a8a':'#3b82f6', disB:L?'#0ea5e9':'#7dd3fc',
+    chgFill:L?'rgba(30,58,138,.55)':'rgba(59,130,246,.45)',
     disFill:L?'rgba(56,189,248,.65)':'rgba(125,211,252,.48)',
     // PINK is reserved for one thing and one thing only: electric that moves because the chillers
     // are running at a better point, not because load was time-shifted. Blue is the shift; pink is
@@ -6862,7 +6864,7 @@ function pSumRows(){
   const e=$('sumlist'); if(!e)return [];
   return [...e.children].map(d=>{
     const c=d.children;
-    return c.length>=2?[(c[0].innerText||'').trim(),(c[1].innerText||'').trim()]:null;
+    return c.length>=2?[(c[0].innerText||'').trim().replace(/\s*email it\s*$/i,''),(c[1].innerText||'').trim()]:null;
   }).filter(Boolean);
 }
 // A chart canvas, composited onto white. Chart.js draws with a transparent
@@ -6884,20 +6886,30 @@ async function annotateCloseup(a,z){
     const ang=Math.atan2(y2-cy,x2-cx), h=13*s; g.beginPath(); g.moveTo(x2,y2); g.lineTo(x2-h*Math.cos(ang-0.42),y2-h*Math.sin(ang-0.42)); g.lineTo(x2-h*Math.cos(ang+0.42),y2-h*Math.sin(ang+0.42)); g.closePath(); g.fill(); };
   g.font=`600 ${fs}px Caveat, 'Segoe Print', 'Bradley Hand', cursive`;
   const env=i=>Math.max(b.fac[i]||0,st.iceFac[i]||0,hi[i]||0);
+  // V3.25 NOTES NEVER COLLIDE. Every note and arrow already drawn is remembered; a new note pays heavily for touching
+  // any of them, so the two notes can no longer land on each other (the V3.24 report printed one over the other).
+  const taken=[], pad=10*s;
+  const hit=(x0,y0,w,h)=>taken.some(b=>x0<b.x1+pad&&x0+w>b.x0-pad&&y0<b.y1+pad&&y0+h>b.y0-pad);
+  const segHit=(x1,y1,x2,y2)=>{ for(let k=0;k<=24;k++){ const t=k/24, px=x1+(x2-x1)*t, py=y1+(y2-y1)*t; if(taken.some(b=>px>b.x0-4*s&&px<b.x1+4*s&&py>b.y0-4*s&&py<b.y1+4*s)) return true; } return false; };
   const place=(ax,ay,lines)=>{ const tw=Math.max(...lines.map(t=>g.measureText(t).width)), th=lines.length*fs*1.05;
-    const cands=[[-tw-50*s,-th-36*s],[50*s,-th-36*s],[-tw/2,-th-70*s],[-tw-60*s,14*s],[60*s,14*s],[-tw/2,60*s]];
-    let best=null; cands.forEach(([dx,dy])=>{ const x0=ax+dx, y0=ay+dy; let pen=0;
+    const cands=[]; [36,70,110,160].forEach(d=>{ const D=d*s;
+      cands.push([-tw-D,-th-D*0.7],[D,-th-D*0.7],[-tw/2,-th-D],[-tw-D,D*0.4],[D,D*0.4],[-tw/2,D],[-tw-D,-th/2],[D,-th/2]); });
+    let best=null; cands.forEach(([dx,dy],ci)=>{ const x0=ax+dx, y0=ay+dy; let pen=ci*0.02;
       if(x0<ca.left*s+4) pen+=1e4; if(x0+tw>ca.right*s-4) pen+=1e4; if(y0<ca.top*s+4) pen+=1e4; if(y0+th>ca.bottom*s-4) pen+=1e4;
       const ub=chB2.$unlockBox; if(ub&&x0<ub.x1*s&&x0+tw>ub.x0*s&&y0<ub.y1*s&&y0+th>ub.y0*s) pen+=5e3;
+      if(hit(x0,y0,tw,th)) pen+=1e5;
+      const cx=x0+tw/2, cy=y0+th/2, sx=(ax>cx)?x0+tw+4*s:x0-4*s, sy=(ay>cy)?y0+th+2*s:y0-2*s; if(segHit(sx,sy,ax,ay)) pen+=2e4;
       const h0=Math.max(a,Math.floor(X.getValueForPixel(x0/s))), h1=Math.min(z,Math.ceil(X.getValueForPixel((x0+tw)/s)));
       for(let i=h0;i<=h1;i++){ const yv=Y.getPixelForValue(env(i))*s; if(yv<y0+th&&yv>y0-fs) pen+=1; else if(yv<y0+th) pen+=0.3; }
       if(!best||pen<best.pen) best={x0,y0,pen,tw,th}; });
     return best; };
   const note=(ax,ay,lines)=>{ const p=place(ax,ay,lines); if(!p) return; g.textBaseline='top';
     lines.forEach((t,k)=>{ g.lineWidth=7*s; g.strokeStyle='rgba(255,255,255,0.92)'; g.lineJoin='round'; g.strokeText(t,p.x0,p.y0+k*fs*1.05); g.fillStyle=INK; g.fillText(t,p.x0,p.y0+k*fs*1.05); });
-    const cx=p.x0+p.tw/2, cy=p.y0+p.th/2, sx=(ax>cx)?p.x0+p.tw+4*s:p.x0-4*s, sy=(ay>cy)?p.y0+p.th+2*s:p.y0-2*s; arrow(sx,sy,ax,ay); };
-  if(hC>=0) note(X.getPixelForValue(hC)*s, Y.getPixelForValue(st.iceFac[hC])*s, ['charging \u2014 ice made at night,', 'under the ceiling']);
-  if(hD>=0) note(X.getPixelForValue(hD)*s, Y.getPixelForValue((hi[hD]+st.iceFac[hD])/2)*s, ['discharging \u2014 the peak', 'clipped onto the new ceiling']);
+    const cx=p.x0+p.tw/2, cy=p.y0+p.th/2, sx=(ax>cx)?p.x0+p.tw+4*s:p.x0-4*s, sy=(ay>cy)?p.y0+p.th+2*s:p.y0-2*s; arrow(sx,sy,ax,ay);
+    taken.push({x0:p.x0,y0:p.y0,x1:p.x0+p.tw,y1:p.y0+p.th});
+    taken.push({x0:Math.min(sx,ax),y0:Math.min(sy,ay),x1:Math.max(sx,ax),y1:Math.max(sy,ay),arrow:true}); };
+  if(hC>=0) note(X.getPixelForValue(hC)*s, Y.getPixelForValue(st.iceFac[hC])*s, ['charging: ice made at night,', 'under the ceiling']);
+  if(hD>=0) note(X.getPixelForValue(hD)*s, Y.getPixelForValue((hi[hD]+st.iceFac[hD])/2)*s, ['discharging: the peak', 'clipped onto the new ceiling']);
   return {url:o.toDataURL('image/png'), w:o.width, h:o.height};
 }
 function pSnap(id){
@@ -7070,10 +7082,17 @@ async function buildPDF(){
         verdict:pTxt('wl_bars').replace(/^[\s\S]*?(\d[\d,]* RT of trim chillers avoided|IceBrick does not cycle)/,'$1'), ok:r.cyc,
         cards:[{tag:'TODAY',title:'Trim chillers, before IceBrick',big:fmtInt(r.rtTrim)+' RT',sub:'installed by the customer at the trim peak',col:[214,69,69],rows:[['Run hours a year',fmtInt(r.trimH)+' h'],['Trim a year',fmtInt(r.trimTonh)+' ton-h'],['Design-day trim',fmtInt(r.ddTrimTonh)+' ton-h']]},
                {tag:'NOSTROMO (ESAS)',title:'Ice builders',big:fmtInt(r.bldRT)+' RT',sub:'tons of ice made · '+winStr()+' window',col:[29,78,216],rows:[['IceBrick store',fmtInt(r.storeTonh)+' ton-h'],['Discharge, peak',fmtInt(r.disRT)+' RT'],['Design-day discharge',fmtInt(r.ddDisTonh)+' ton-h'],['Charging, average kW/ton',r.kwTonY.toFixed(2)+' (design day '+r.kwTonD.toFixed(2)+')'],['Ice made a year',fmtInt(r.chgTonhY)+' ton-h · '+fmtInt(r.chgMWhY)+' MWh'],['Reference machine','\u2248 '+Math.ceil(r.nRef)+' \u00d7 '+ICE_REF.name+' at '+Math.round(WORK_PT*100)+'% load'],['Per unit',(ICE_REF.rtIce*WORK_PT).toFixed(0)+' RT of ice at '+Math.round(WORK_PT*100)+'% \u00b7 '+ICE_REF.rtIce.toFixed(0)+' RT nameplate']]},
-               {tag:'WITH ICEBRICK',title:'Trim chillers, reduced',big:fmtInt(r.rtAfter)+' RT',sub:'what the customer still installs',col:[214,69,69],rows:[['Avoided',fmtInt(r.rtAvoid)+' RT'],['Reduction',pct+'%'],['Water','0']]}],
+               {tag:'WITH ICEBRICK',title:'Avoided trim chillers',big:fmtInt(r.rtAvoid)+' RT',sub:'installed capacity the ice builders remove',col:[214,69,69],rows:[['Before IceBrick',fmtInt(r.rtTrim)+' RT'],['After IceBrick, installed',fmtInt(r.rtAfter)+' RT'],['Reduction','-'+pct+'%'],['Water','0']]}],
         ref:'Ice builders: '+fmtInt(r.bldRT)+' RT of ice made, charging at an average of '+r.kwTonY.toFixed(2)+' kW per ton over the year and '+r.kwTonD.toFixed(2)+' on the design day, pumps included. Priced hour by hour on the York data sheets with the builders at '+Math.round(WORK_PT*100)+'% load, plus '+PUMP_KWT+' kW/ton of pumps: '+chgKwTon(20).toFixed(2)+' kW/ton at 20 \u00b0C, '+chgKwTon(25).toFixed(2)+' at 25, '+chgKwTon(30).toFixed(2)+' at 30, '+chgKwTon(35).toFixed(2)+' at 35, '+chgKwTon(40).toFixed(2)+' at 40 \u00b0C. Level: '+ICE_REF.name+' (York datasheet, 28 Jan 2021), '+ICE_REF.glycol+' 0 to '+ICE_REF.glycolOut+' \u00b0C at '+ICE_REF.ambC+' \u00b0C air, '+ICE_REF.kwthIce+' kWth for '+ICE_REF.kweIce+' kW with fans, '+ICE_REF.kwTonIce.toFixed(2)+' kW per ton at full load; shape against air from York YVAA0213ADF50 (Nostromo S22713); part-load gain at '+Math.round(WORK_PT*100)+'% from the York YVFA0309 efficiency matrix ('+plRatio(25).toFixed(2)+'x at 25 \u00b0C, '+plRatio(35).toFixed(2)+'x at 35 \u00b0C), an assumption carried from a chilled-water sheet to the ice duty. About '+Math.ceil(r.nRef)+' units of '+ICE_REF.rtIce.toFixed(0)+' RT nameplate at '+Math.round(WORK_PT*100)+'% load.',
         bars:[['Installed mechanical cooling, RT',[['Trim chillers today',r.rtTrim,fmtInt(r.rtTrim)+' RT'],['Ice builders (Nostromo)',r.bldRT,fmtInt(r.bldRT)+' RT'],['Trim chillers with IceBrick',r.rtAfter,fmtInt(r.rtAfter)+' RT']]]],
         ladder:r.cyc?r.ladder.map(x=>fmtInt(x.L)+' RT ('+Math.round(100*x.f)+'%): '+fmtInt(x.cut)+' RT avoided needs '+fmtInt(x.S)+' ton-h of store ('+x.nights.toFixed(1)+' x this one) and '+fmtInt(x.bld)+' RT of ice builders'):[]};})():null,
+    // V3.26 the short report reads its numbers straight from the run, never from page text
+    rep:(R.st&&R.dd&&R.base)?(function(){ const pe=peCalc(), IT=R.p.IT_kW/1000, ddA=(R.ddi&&R.ddi.pkI)?R.ddi.pkI*IT:R.st.pkMW, dn=dnSel();
+      return {IT, ddB:R.dd.pkMW, ddA, head:Math.max(0,R.dd.pkMW-ddA), pueB:R.dd.pkMW/IT, pueA:ddA/IT, extra:pe.extra, itB:pe.itB,
+        yrB:R.base.pkFac, yrA:R.st.pkMW, date:(dn&&(dn.dateStr||dn.date))||'', yr:opYearCal(), win:winStr(), N:W.N}; })():null,
+    wlN:(NEXTOPEN&&typeof WLR!=='undefined'&&WLR&&WLR.raw>1)?(function(){ const r=WLR;
+      return {rep:repText(r.rep), trim:r.rtTrim, after:r.rtAfter, avoid:r.rtAvoid, pct:Math.round(100*r.cut), bld:r.bldRT, store:r.storeTonh, dis:r.disRT, ok:r.cyc,
+        lad:r.cyc?r.ladder.map(x=>({L:x.L,f:x.f,cut:x.cut,S:x.S,nn:x.nights,bld:x.bld})):[]}; })():null,
     logo:(document.querySelector('.ilogo')||{}).src||null,
     run:RUN_NAME||'',
     code:runCode(),
@@ -7116,7 +7135,7 @@ async function buildPDF(){
   function sane(t){
     if(t==null)return '';
     let o='';
-    for(const ch of String(t)){
+    for(const ch of String(t).replace(/\s*\u2014\s*/g,' \u00b7 ')){
       const g=GLYPH[ch]; if(g!==undefined){o+=g;continue;}
       if(ch.codePointAt(0)<0x100||KEEP.indexOf(ch)>=0){o+=ch;}
     }
@@ -7132,7 +7151,7 @@ async function buildPDF(){
   function h1(t){need(34);setF(19,'bold',INK);T(t,M,y+16);y+=26;
     doc.setDrawColor(ACC);doc.setLineWidth(1.6);doc.line(M,y,M+56,y);doc.setLineWidth(.5);y+=16;}
   function h2(t){need(24);setF(12.5,'bold',INK);T(t,M,y+11);y+=20;}
-  function tag(t){if(!t)return;need(16);setF(8.6,'normal',MUT);T(String(t).toUpperCase(),M,y+8);y+=14;}
+  function tag(t){if(!t)return;setF(8.6,'normal',MUT);const L=wrap(String(t).toUpperCase(),CW);need(6+L.length*11);L.forEach((l,k)=>T(l,M,y+8+k*11));y+=3+L.length*11;}
   function para(t,sz){
     if(!t)return; sz=sz||9.6; setF(sz,'normal',MUT);
     const lines=wrap(t,CW), lh=sz*1.42;
@@ -7170,17 +7189,22 @@ async function buildPDF(){
   }
   // four-up KPI band — rows are [label, value, sub, iconKey]
   function kpis(rows){
-    const n=rows.length, gap=10, w=(CW-gap*(n-1))/n;
-    let h=54; rows.forEach(r=>{ if(r[2]) h=Math.max(h,54+Math.min(4,Math.ceil(wrap(r[2],w-16).length))*9); });
+    // V3.25 every tile is laid out from its real line counts: a two-line title pushes the value down instead of
+    // printing on it, and the note keeps up to seven lines inside a card that grows to hold them.
+    const n=rows.length, gap=10, w=(CW-gap*(n-1))/n, LH=9;
+    const lay=rows.map(r=>{ const ix=r[3]?14:0; setF(7.8,'bold',MUT); const tl=wrap(r[0],w-16-ix).slice(0,2);
+      setF(7.6,'normal',MUT); const bl=r[2]?wrap(r[2],w-16).slice(0,7):[]; return {ix,tl,bl}; });
+    let h=54; lay.forEach(o=>{ h=Math.max(h, 13+(o.tl.length-1)*LH+24+(o.bl.length?12+(o.bl.length-1)*LH:0)+10); });
     need(h+8);
     rows.forEach((r,i)=>{
-      const x=M+i*(w+gap);
+      const x=M+i*(w+gap), o=lay[i];
       doc.setFillColor(246,250,252); doc.setDrawColor(LINE);
       doc.roundedRect(x,y,w,h,4,4,'FD');
-      const ix=r[3]?14:0; if(r[3]) icon(r[3],x+8,y+6,10);
-      setF(7.8,'bold',MUT); T(wrap(r[0],w-16-ix).slice(0,2),x+8+ix,y+13);
-      setF(16,'bold',INK);  T(String(r[1]||'—'),x+8,y+37);
-      if(r[2]){setF(7.6,'normal',MUT);T(wrap(r[2],w-16).slice(0,4),x+8,y+49);}
+      if(r[3]) icon(r[3],x+8,y+6,10);
+      setF(7.8,'bold',MUT); T(o.tl,x+8+o.ix,y+13);
+      const vy=y+13+(o.tl.length-1)*LH+24;
+      setF(16,'bold',INK);  T(String(r[1]||'\u2013'),x+8,vy);
+      if(o.bl.length){setF(7.6,'normal',MUT);T(o.bl,x+8,vy+12);}
     });
     y+=h+12;
   }
@@ -7225,7 +7249,7 @@ async function buildPDF(){
   // v2.37 THE POWER ENVELOPE, AS ON THE PAGE. One bar, the connection end to end: IT, auxiliary, chillers at the
   // peak hour, the design-day reserve (hatched), the unlocked block (after), the safety margin. Narrow blocks keep a
   // minimum width so their labels stay legible; the two formula lines below say the same thing in words.
-  function envStrip(E){
+  function envStrip(E,bare){
     if(!E) return; const f1=v=>v.toFixed(v<10?1:0), bh=38; need(bh+44);
     const parts=[{mw:E.it,col:[183,195,205],tc:[29,42,53],l:'IT NAMEPLATE',v:f1(E.it)+' MW',min:70},
       {mw:E.aux,col:[127,143,157],tc:[255,255,255],l:'AUXILIARY \u00b7 '+E.auxPct+'%',v:f1(E.aux)+' MW',min:78},
@@ -7244,7 +7268,7 @@ async function buildPDF(){
       else { doc.setDrawColor(255,255,255); doc.line(xx+o.w,y,xx+o.w,y+bh); }
       if(o.w>=60||o.hatch&&o.w>=40){ setF(6.4,'normal',o.tc); T(o.l,xx+5,y+11); setF(10.5,'bold',o.tc); T(o.v,xx+5,y+26); }
       xx+=o.w; });
-    y+=bh+8;
+    y+=bh+8; if(bare) return;
     const c1=`Power ceiling ${f1(E.ceil)} MW = IT ${f1(E.it)} + auxiliary ${f1(E.aux)} + ${E.after?'chillers + IceBrick':'chillers'} ${f1(E.ch)}${E.grp?` (air hall ${E.grp.A.toFixed(1)} + liquid hall ${E.grp.L.toFixed(1)}${E.grp.I>0.05?' + IceBrick '+E.grp.I.toFixed(1):''})`:''} at the ${dLbl(E.pk)} ${hh2(E.pk%24)} peak`+
       (E.reserve>0.05?` + ${f1(E.reserve)} MW reserved for cooling on the design day`:'')+(E.after&&E.unlockMW>0.05?` + ${f1(E.unlockMW)} MW unlocked = ${f1(E.unlockIT)} MW of new IT with its own cooling`:'')+(E.over?` (the measured peak is ${f1(E.used-E.ceil)} MW over the ceiling)`:'');
     const c2=E.margin>0.05?`Connection ${f1(E.conn)} MW = ceiling ${f1(E.ceil)} + safety margin ${f1(E.margin)}`:`Connection ${f1(E.conn)} MW`;
@@ -7266,46 +7290,87 @@ async function buildPDF(){
       const hot=KEY.some(k=>String(r[0]).startsWith(k));
       need(hot?20:17);
       if(hot){ doc.setFillColor(232,248,245); doc.rect(M-6,y-1,CW+12,18,'F'); }
-      setF(hot?9.5:9,hot?'bold':'normal',hot?INK:MUT); T(String(r[0]),M,y+9);
+      // V3.25 a label never prints under its value: it wraps into the room left of the value, or, when the value is
+      // as wide as the simulation ID, the value takes a line of its own below the label.
+      setF(hot?10:9,'bold',ACC); const vw=doc.getTextWidth(sane(String(r[1]||'')));
+      setF(hot?9.5:9,hot?'bold':'normal',hot?INK:MUT);
+      const room=CW-vw-14, own=room<140, L=wrap(String(r[0]),own?CW:room), extra=(L.length-1)*11+(own?12:0);
+      if(extra){ need(17+extra); if(hot){ doc.setFillColor(232,248,245); doc.rect(M-6,y-1,CW+12,18+extra,'F'); } }
+      T(L,M,y+9);
       setF(hot?10:9,'bold',ACC);
-      T(String(r[1]||''),M+CW,y+9,{align:'right'});
-      doc.setDrawColor(LINE);doc.line(M,y+13,M+CW,y+13);
-      y+=hot?18:17;
+      T(String(r[1]||''),M+CW,y+9+(own?L.length*11:(L.length-1)*11),{align:'right'});
+      doc.setDrawColor(LINE);doc.line(M,y+13+extra,M+CW,y+13+extra);
+      y+=(hot?18:17)+extra;
     });
     y+=8;
   }
 
-  // ---- cover + the run matrix (v166) ---------------------------------------
-  // The first page IS the operating matrix: a dark title band, then the same rows the wizard showed
-  // as the last look before the run - one source, nothing repeated on a page of its own later.
-  const BAND=118;
-  doc.setFillColor(11,26,38); doc.rect(0,0,PW,BAND,'F');
-  if(D.logo){ try{
-    doc.setFillColor(255,255,255); doc.roundedRect(PW-M-150,22,150,44,5,5,'F');
-    doc.addImage(D.logo,'PNG',PW-M-140,31,130,23,undefined,'FAST');
-  }catch(e){} }
-  doc.setFont('helvetica','bold'); doc.setFontSize(22); doc.setTextColor(255,255,255);
-  T('8,760-hour cooling & power analysis',M,44);
-  if(D.run){ doc.setFontSize(13); T(D.run,M,66); }
-  doc.setFont('helvetica','normal'); doc.setFontSize(10.5); doc.setTextColor(120,190,225);
-  T((D.site||'')+(D.siteSub?'  ·  '+D.siteSub:'')+'   ·   '+D.it+' IT   ·   '+D.casc+(D.s2p?'   ·   Speed to Power · DR event '+D.s2p.ev:''),M,86);
-  doc.setFontSize(8.4); doc.setTextColor(150,170,185);
-  T('Generated '+new Date().toLocaleString()+'   ·   modelled study: engineering estimates from measured hourly weather, not a performance guarantee',M,104);
-  y=BAND+22;
-  setF(8.2,'bold',MUT); T('THIS RUN \u2014 THE OPERATING MATRIX EVERY NUMBER IN THIS REPORT IS PRICED ON',M,y); y+=12;
-  {const rows=(function(){try{return recapRows();}catch(e){return [];}})().concat(D.s2p?D.s2p.cfg.map(r=>[r[0],r[1],'']):[]);
-   const W1=122, W2=205, W3=CW-W1-W2-24;
-   rows.forEach(r=>{
-     setF(8.8,'bold',ACC); const val=wrap(String(r[1]||''),W2-6);
-     setF(7.8,'normal',MUT); const note=wrap(String(r[2]||''),W3);
-     const lines=Math.max(note.length,val.length,1), rh=Math.max(17,7+lines*9.2);
-     need(rh+2);
-     setF(7.6,'bold',MUT); T(String(r[0]).toUpperCase(),M,y+10);
-     setF(8.8,'bold',ACC); T(val,M+W1+12,y+10);
-     setF(7.8,'normal',MUT); T(note,M+W1+W2+24,y+10);
-     doc.setDrawColor(LINE); doc.line(M,y+rh-1,M+CW,y+rh-1); y+=rh;});
-   y+=6;}
+  // ==== V3.26 THE SHORT REPORT ==============================================================================
+  // One page, one point: the answer, the year, the five hardest days, the design day, the chiller plant and the
+  // store, the numbers. Every chart appears once, captions are one line, legends list only what is drawn.
+  const f1=v=>(+v).toFixed(1), f2=v=>(+v).toFixed(2), fI=v=>Math.round(+v).toLocaleString('en-US');
+  const P=D.rep, WN=D.wlN;
+  // a chart that keeps its shape: never stretched, centred when the height cap narrows it
+  function chartA(sh,maxH){ if(!sh)return; let w=CW, h=w*sh.h/sh.w; if(h>maxH){ h=maxH; w=h*sh.w/sh.h; }
+    if(y+h>BOT)newPage(); doc.addImage(sh.url,'PNG',M+(CW-w)/2,y,w,h,undefined,'FAST'); y+=h+6; }
+  function chartAt(sh,x,yy,w,maxH){ if(!sh)return 0; let ww=w, h=ww*sh.h/sh.w; if(h>maxH){ h=maxH; ww=h*sh.w/sh.h; }
+    doc.addImage(sh.url,'PNG',x+(w-ww)/2,yy,ww,h,undefined,'FAST'); return h; }
+  // legends: only what is drawn, each label cut to its name and its value
+  function shortLb(t){ t=String(t||'').replace(/\s*\([^)]*\)/g,'').replace(/\s*—\s*/g,' · ');
+    const seg=t.split(' · '); let o=seg[0];
+    for(let k=1;k<seg.length;k++){ const nx=o+' · '+seg[k]; if(nx.length>46||/sized to|added on|on top|right axis|reads it/.test(seg[k]))break; o=nx; }
+    return o.trim(); }
+  function legendS(items,drop){ if(!items)return; const seen={}; const out=[];
+    items.forEach(o=>{ if(o.off)return; const lb=shortLb(o.lb); if(drop&&drop.test(lb))return; if(seen[lb])return; seen[lb]=1; out.push(Object.assign({},o,{lb})); });
+    legend(out); y-=6; }
+  function cap(t){ if(!t)return; setF(9.4,'normal',INK); const L=wrap(t,CW); need(L.length*12.5+4); T(L,M,y+9); y+=L.length*12.5+8; }
+  function title(t,sub){ need(60); setF(17,'bold',INK); T(t,M,y+14); y+=22; if(sub){ setF(8.4,'normal',MUT); const L=wrap(String(sub).toUpperCase(),CW); T(L,M,y+7); y+=L.length*10.5+4; }
+    doc.setDrawColor(ACC); doc.setLineWidth(1.4); doc.line(M,y,M+40,y); doc.setLineWidth(.5); y+=10; }
+  // a small table: header row, then rows; cols = [{h, w, al}]
+  function miniTable(x,yy,cols,rows,hot){ let xx=x; setF(7.2,'bold',MUT);
+    cols.forEach(c=>{ T(c.h.toUpperCase(),c.al==='r'?xx+c.w:xx,yy+8,c.al==='r'?{align:'right'}:undefined); xx+=c.w; });
+    yy+=12; doc.setDrawColor(LINE); doc.line(x,yy,x+cols.reduce((a,c)=>a+c.w,0),yy);
+    rows.forEach((r,i)=>{ const tw=cols.reduce((a,c)=>a+c.w,0);
+      if(hot&&hot(i)){ doc.setFillColor(232,248,245); doc.rect(x-3,yy+1,tw+6,13,'F'); }
+      xx=x; cols.forEach((c,k)=>{ setF(8.4,(hot&&hot(i))?'bold':'normal',k?INK:MUT); T(String(r[k]),c.al==='r'?xx+c.w:xx,yy+10,c.al==='r'?{align:'right'}:undefined); xx+=c.w; });
+      yy+=14; doc.line(x,yy,x+tw,yy); });
+    return yy; }
 
+  // ---- page 1: the answer ----------------------------------------------------------------------------------
+  const BAND=84;
+  doc.setFillColor(11,26,38); doc.rect(0,0,PW,BAND,'F');
+  if(D.logo){ try{ doc.setFillColor(255,255,255); doc.roundedRect(PW-M-132,20,132,38,5,5,'F'); doc.addImage(D.logo,'PNG',PW-M-124,28,116,20.5,undefined,'FAST'); }catch(e){} }
+  setF(20,'bold',[255,255,255]); T('IceBrick · '+(D.site||'')+' · '+D.it+' IT',M,40);
+  setF(10,'normal',[120,190,225]); T([D.casc, (P?'design day '+P.date+' (N'+P.N+')':''), (P?'weather '+P.yr+' measured':'')].filter(Boolean).join('   ·   '),M,58);
+  setF(7.6,'normal',[150,170,185]); T('Generated '+new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'})+'   ·   modelled engineering estimate from measured hourly weather, not a performance guarantee',M,73);
+  y=BAND+18;
+  if(D.next&&P&&!D.s2p){
+    const store=pTxt('d_stor');
+    kpis([['New IT on the same grid connection','+'+f1(P.extra)+' MW IT',f1(P.head)+' MW freed on the design day ÷ PUE '+P.pueA.toFixed(3),'server'],
+          ['Design-day peak demand',f2(P.ddB)+' » '+f2(P.ddA)+' MW','N'+P.N+' design day, '+P.date,'zap'],
+          ['IceBrick store',store,(WN?fI(WN.bld)+' RT ice builders (Nostromo, ESAS) · ':'')+'charged '+P.win,'battery'],
+          (WN?['Avoided trim chillers',fI(WN.avoid)+' RT',fI(WN.trim)+' » '+fI(WN.after)+' RT installed · -'+WN.pct+'%','box']
+             :['Design-day peak PUE',P.pueB.toFixed(3)+' » '+P.pueA.toFixed(3),'worst hour of the design day','trend'])]);
+    kpis([['Annual average PUE',pTxt('n_pue_a')+' » '+pTxt('n_pue_b'),'','activity'],
+          ['Worst-hour PUE, '+P.yr,pTxt('n_ppue_a')+' » '+pTxt('n_ppue_b'),'','trend'],
+          ['Peak demand, '+P.yr,f2(P.yrB)+' » '+f2(P.yrA)+' MW','','zap'],
+          ['Daytime compressor energy avoided',pTxt('d_elim'),'','moon']]);
+    // the connection, before and after, as two bars
+    [['TODAY',D.env&&D.env.before],['WITH ICEBRICK',D.env&&D.env.after]].forEach(([lb,E])=>{ if(!E)return;
+      setF(7.4,'bold',MUT); need(56); T(lb+'  ·  power at the design-day peak, within a '+f1(E.conn)+' MW connection',M,y+7); y+=11;
+      envStrip(E,true); });
+    y+=4;
+  }
+  // the run, in two columns of label and value
+  { const rows=(function(){try{return recapRows();}catch(e){return [];}})().concat(D.s2p?D.s2p.cfg.map(r=>[r[0],r[1],'']):[]);
+    need(20); setF(7.6,'bold',MUT); T('THE RUN',M,y+8); y+=14;
+    const half=Math.ceil(rows.length/2), cw=(CW-24)/2;
+    let y0=y, yMax=y;
+    [rows.slice(0,half),rows.slice(half)].forEach((col,ci)=>{ let yy=y0; const x=M+ci*(cw+24);
+      col.forEach(r=>{ setF(7.4,'normal',MUT); T(String(r[0]),x,yy+9); setF(8.4,'bold',INK); const v=wrap(String(r[1]||''),cw-130); T(v,x+130,yy+9);
+        yy+=Math.max(13,v.length*10+3); doc.setDrawColor(LINE); doc.line(x,yy,x+cw,yy); });
+      yMax=Math.max(yMax,yy); });
+    y=yMax+8; }
   // ---- speed to power (v146) ----------------------------------------------
   if(D.s2p){
     newPage(); h1('Speed to Power \u2014 the commitment');
@@ -7321,259 +7386,91 @@ async function buildPDF(){
     newPage(); h1('How much store is worth buying');
     tag(D.s2p.stag); chart(shots.s2_cs,260); para(D.s2p.snote);
   }
-  if(!D.s2p){
-  // ---- baseline load profile ---------------------------------------------
-  newPage();
-  h1('Baseline load profile');
-  tag(D.yTag);
-  if(D.env&&D.env.before) envStrip(D.env.before);
-  chart(shots.cYear,330);
-  legend(legs.y_legend);
-  para(D.yTot);
-
-  // ---- baseline KPIs (design day is a footnote here) ---------------------
-  if(false){ newPage();   // v2.21: baseline KPI page retired — the report goes straight to before/after
-  h1('Baseline KPIs');
-  if(D.npl)kpis(D.npl);
-  kpis(D.kpi);
-  para(D.pueExplain);
-  if(D.ddFoot){ rule(); setF(8.2,'bold',MUT); need(14); T('Design day',M,y+8); y+=12;
-    para('Chillers, switchgear and the grid connection are sized for the worst hour, not the average one — the hottest day in the '+
-         'last twenty years of record (N20, the industry default). '+D.ddFoot,8.2); } }
-
-  // ---- recommendations ---------------------------------------------------
-  if(D.next){
+  if(!D.s2p&&D.next&&P){
+    // ---- page 2: the year ----------------------------------------------------------------------------------
     newPage();
-    h1('Results — New design results');
-    para(D.nlLead);
-    kpis(D.nkpi);
-    if(D.revLine){ need(18); icon('dollar',M,y+1,10); setF(9.8,'bold',INK); T(D.revLine,M+15,y+9); y+=20; }
-    rule();
-    kpis(D.delt);
+    title('The year with IceBrick', P.yr+' · hourly facility demand · the grey ghost is the same year without IceBrick');
+    chartA(shots.cB2,360); legendS(legs.b2_legend,/ambient|wet-bulb|efficiency/i);
+    cap('Peak demand '+f2(P.yrB)+' » '+f2(P.yrA)+' MW. Light blue is load IceBrick takes off summer afternoons; navy is the ice made at night, under the ceiling.');
 
-    if(false&&D.nlExplain){ newPage(); h1('Why this works'); para(D.nlExplain,10.4);
-      if(D.benefits&&D.benefits.length){ h2('What IceBrick buys this data center');
-        D.benefits.forEach(x=>para('•  '+x,10)); }
-      if(D.finOther&&D.finOther.length){ rule();
-        h2('Other benefits — quantified once we have your facility data');
-        D.finOther.forEach(x=>para('•  '+x,9.4)); } }
-
-    newPage();
-    h1('Your year with IceBrick');
-    tag(D.b2Tag);
-    chart(shots.cB2,250);
-    legend(legs.b2_legend);
-    para(D.b2Note);
-    if(D.env&&D.env.after){ need(100); h2('The same envelope with IceBrick'); envStrip(D.env.after); }
-
-    // ---- v2.37 five days around the peak, annotated by hand: charging and discharging only ----
+    // ---- page 3: the five hardest days ----------------------------------------------------------------------
     if(shots.cB2a){
       newPage();
-      h1('Five days with IceBrick \u2014 charging and discharging');
-      tag(D.b2zTag||D.b2Tag);
-      chart(shots.cB2a,330);
-      legend(legs.b2_legend);
-      para(D.b2zNote||'');
-    }
-    // ---- v2.39 three days, the unlocked capacity alone ------------------------
-    if(shots.cB2u){
-      newPage();
-      h1('Three days with IceBrick \u2014 the unlocked IT capacity');
-      tag(D.b2uTag||D.b2Tag);
-      chart(shots.cB2u,330);
-      legend(legs.b2_legend);
-      para(D.b2uNote||'');
+      title('The five hardest days', (D.b2zTag||''));
+      chartA(shots.cB2a,370); legendS(legs.b2_legend,/ambient|wet-bulb|efficiency/i);
+      { let chg=0,dis=0; if(zWin&&R.st){ const st=R.st; for(let i=zWin.a;i<=zWin.z;i++){ chg+=Math.max(0,st.iceFac[i]-st.baseHi[i]); dis+=Math.max(0,st.baseHi[i]-st.iceFac[i]); } }
+        cap('Every afternoon is clipped onto the '+f2(P.yrA)+' MW ceiling. Over these five days the ice builders add '+fI(chg)+' MWh at night and the store removes '+fI(dis)+' MWh from the afternoons.'); }
     }
 
-    // ---- v2.06 case study: trim chillers the customer can avoid ---------------
-    if(D.wl){
-      const W2=D.wl;
-      newPage();
-      h1('Case study — Trim chillers the customer can avoid');
-      para(W2.lead,10);
-      if(!W2.none){
-        const gap=12, cw=(CW-2*gap)/3, rowH=15, hh=Math.max(...W2.cards.map(o=>o.rows.length))*rowH+82;
-        need(hh+10);
-        W2.cards.forEach((o,k)=>{
-          const x=M+k*(cw+gap), col=o.col;
-          doc.setFillColor(255,255,255); doc.setDrawColor(LINE); doc.roundedRect(x,y,cw,hh,4,4,'FD');
-          doc.setFillColor(col[0],col[1],col[2]); doc.rect(x,y,cw,3,'F');
-          setF(7.2,'bold',MUT); T(o.tag,x+10,y+17);
-          setF(10,'bold',INK); T(wrap(o.title,cw-20)[0],x+10,y+31);
-          doc.setFont('helvetica','bold'); doc.setFontSize(18); doc.setTextColor(col[0],col[1],col[2]); T(o.big,x+10,y+54);
-          setF(7.4,'normal',MUT); T(wrap(o.sub,cw-20)[0],x+10,y+65);
-          let yy=y+80;
-          o.rows.forEach(r=>{ setF(8.2,'normal',MUT); T(r[0],x+10,yy); setF(8.2,'bold',INK); T(r[1],x+cw-10,yy,{align:'right'});
-            doc.setDrawColor(LINE); doc.line(x+10,yy+4,x+cw-10,yy+4); yy+=rowH; });
-        });
-        y+=hh+14;
-        W2.bars.forEach(g=>{
-          need(18+g[1].length*16); setF(7.8,'bold',MUT); T(g[0].toUpperCase(),M,y+8); y+=14;
-          const mx=Math.max(...g[1].map(b=>b[1]),1e-9), lw=190, vw=70, bw=CW-lw-vw-16;
-          const cols=[[214,69,69],[29,78,216],[232,150,150]];
-          g[1].forEach((b,i)=>{
-            setF(8.6,'normal',INK); T(b[0],M,y+8);
-            doc.setFillColor(238,242,245); doc.roundedRect(M+lw,y,bw,10,2,2,'F');
-            const c=cols[i]||cols[0]; doc.setFillColor(c[0],c[1],c[2]);
-            doc.roundedRect(M+lw,y,Math.max(3,bw*b[1]/mx),10,2,2,'F');
-            setF(8.6,'bold',INK); T(b[2],M+CW,y+8,{align:'right'}); y+=16;
-          });
-          y+=4;
-        });
-        { const lines=wrap(W2.verdict,CW-24); const bh=lines.length*12+14; need(bh+8);
-          const c=W2.ok?[13,148,136]:[185,118,15];
-          doc.setFillColor(240,246,250); doc.rect(M,y,CW,bh,'F'); doc.setFillColor(c[0],c[1],c[2]); doc.rect(M,y,3,bh,'F');
-          setF(9.2,'normal',INK); T(lines,M+14,y+14); y+=bh+10; }
-        if(W2.ladder&&W2.ladder.length){ h2('What a deeper cut needs'); W2.ladder.forEach(t=>para(t,8.6)); }
-        if(W2.ref) para(W2.ref,8.6);
-
-        newPage();
-        h1('Case study — the design day, who carries the trim');
-        tag(W2.tag);
-        chart(shots.cWlD1,190); legend(legs.wl_d1_legend);
-        para(W2.dnote);
-
-        newPage();
-        h1('Case study — the whole year');
-        tag(W2.ytag);
-        chart(shots.cWlY,260); legend(legs.wl_y_legend);
-        para(W2.ynote);
-      }
-    }
-
-    // ---- appendices ------------------------------------------------------
+    // ---- page 4: the design day -----------------------------------------------------------------------------
     newPage();
-    h1('Appendix A — Your year without IceBrick');
-    tag(D.b1Tag);
-    chart(shots.cB1,250); legend(legs.b1y);
-    para(D.b1Txt);
+    title('The design day, hour by hour', 'N'+P.N+' · '+P.date+' · from 19:00 the evening before');
+    chartA(shots.cND,shots.cWlD1?188:360); legendS(legs.nd_legend,/ambient|wet-bulb/i);
+    cap('Power: '+f2(P.ddB)+' » '+f2(P.ddA)+' MW at the peak hour. The store charges '+P.win+' and covers the afternoon.');
+    if(shots.cWlD1){ chartA(shots.cWlD1,146); legendS(legs.wl_d1_legend);
+      if(WN) cap('Cooling, RT: the trim chillers never run above '+fI(WN.after)+' RT (today '+fI(WN.trim)+' RT). Cyan is IceBrick discharging, navy the ice builders charging.'); }
 
-    if(shots.cB1z){
-      newPage();
-      h1('Appendix B — The five days that matter, before');
-      tag(D.zTag);
-      chart(shots.cB1z,250); legend(legs.b1z);
-      para(D.zB1Txt);
+    // ---- page 5: the plant and the store --------------------------------------------------------------------
+    newPage();
+    title('The chiller plant and the store', 'what the customer installs today, and with IceBrick');
+    if(D.wl&&!D.wl.none){
+      const gap=12, cw=(CW-2*gap)/3, rowH=12.5, keep=r=>!/^Reference|^Per unit/.test(r[0]), hh=Math.max(...D.wl.cards.map(o=>o.rows.filter(keep).length))*rowH+62;
+      need(hh+10);
+      D.wl.cards.forEach((o,k)=>{ const x=M+k*(cw+gap), col=k===1?[30,58,138]:o.col;
+        doc.setFillColor(255,255,255); doc.setDrawColor(LINE); doc.roundedRect(x,y,cw,hh,4,4,'FD');
+        doc.setFillColor(col[0],col[1],col[2]); doc.rect(x,y,cw,3,'F');
+        setF(7,'bold',MUT); T(o.tag,x+10,y+15); setF(9.6,'bold',INK); T(wrap(o.title,cw-20)[0],x+10,y+28);
+        setF(17,'bold',col); T(o.big,x+10,y+49);
+        let yy=y+64; o.rows.forEach(r=>{ if(/^Reference|^Per unit/.test(r[0]))return; const hl=/^After IceBrick/.test(r[0]); if(hl){ doc.setFillColor(253,236,236); doc.rect(x+6,yy-9,cw-12,12.5,'F'); } setF(7.8,hl?'bold':'normal',hl?INK:MUT); T(r[0],x+10,yy); setF(hl?8.6:7.8,'bold',hl?[214,69,69]:INK); T(String(r[1]),x+cw-10,yy,{align:'right'}); yy+=rowH; }); });
+      y+=hh+12;
     }
-    if(shots.cB2z){
-      newPage();
-      h1('Appendix B — The five days that matter, after');
-      tag(D.zTag);
-      chart(shots.cB2z,250); legend(legs.b2_legend);
-      para(D.zB2Txt);
+    if(WN&&WN.rep){ const t=WN.rep, c=t.ok?[13,148,136]:[183,118,15]; setF(8.6,'normal',INK); const L=wrap(t.body,CW-24), bh=24+L.length*11;
+      need(bh+8); doc.setFillColor(240,246,250); doc.rect(M,y,CW,bh,'F'); doc.setFillColor(c[0],c[1],c[2]); doc.rect(M,y,3,bh,'F');
+      setF(9.6,'bold',c); T(t.head,M+12,y+13); setF(8.6,'normal',INK); T(L,M+12,y+26); y+=bh+10; }
+    { // two tables side by side: deeper trim cuts (left) and storage nights (right)
+      const half=(CW-30)/2, x2=M+half+30; let yl=y, yr=y;
+      if(WN&&WN.lad&&WN.lad.length){ setF(9.6,'bold',INK); T('A deeper trim cut',M,yl+9); yl+=15;
+        yl=miniTable(M,yl,[{h:'Trim plant',w:100},{h:'Avoided RT',w:62,al:'r'},{h:'Store ton-h',w:72,al:'r'},{h:'x store',w:52,al:'r'},{h:'Builders RT',w:half-286,al:'r'}],
+          [[fI(WN.after)+' RT ('+(100-WN.pct)+'%)',fI(WN.avoid),fI(WN.store),'1.0',fI(WN.bld)]].concat(WN.lad.map(x=>[fI(x.L)+' RT ('+Math.round(100*x.f)+'%)',fI(x.cut),fI(x.S),x.nn.toFixed(1),fI(x.bld)])),i=>i===0); }
+      const wk=(D.wkRows||[]).map(r=>{ const t=r[0]+' '+r[1], g=re=>{const m=re.exec(t); return m?m[1]:'';};
+        return {n:g(/^([\d.]+) nights?/), s:g(/([\d,]+) ton-h/), c:g(/ceiling ([\d.]+) MW/), f:g(/freed ([\d.]+) MW/), it:g(/([\d.]+) MW IT/), me:/this report/.test(t)}; }).filter(o=>o.n);
+      if(wk.length){ setF(9.6,'bold',INK); T('Storage beyond one night (design week)',x2,yr+9); yr+=15;
+        yr=miniTable(x2,yr,[{h:'Nights',w:50},{h:'Store ton-h',w:78,al:'r'},{h:'Ceiling MW',w:74,al:'r'},{h:'Freed MW',w:70,al:'r'},{h:'New IT MW',w:half-272,al:'r'}],
+          wk.map(o=>[o.n,o.s,o.c,o.f,o.it]),i=>wk[i].me); }
+      y=Math.max(yl,yr)+10;
+      cap('Highlighted rows are this report. More store buys little: the ceiling cannot go below the hour when IT, ancillary and pumps alone are the whole draw.');
     }
 
+    // ---- page 6: the numbers and the method -----------------------------------------------------------------
     newPage();
-    h1('Appendix C — Charge at night, coast through the peak');
-    tag(D.ndTag);
-    chart(shots.cND,242);
-    legend(legs.nd_legend);
-    para(D.ndNote);
-    if(shots.cWeek&&D.wkTag){ newPage(); h1('Appendix C2 \u2014 The design week: the heat dome, night by night'); tag(D.wkTag); chart(shots.cWeek,250); legend(legs.wk_legend);
-      if(D.wkRows&&D.wkRows.length) D.wkRows.forEach(r=>para(r[0]+' \u2014 '+r[1],9)); para(D.wkNote); }
-
-    newPage();
-    h1('Appendix D — Month by month, and what it adds up to');
-    chart(shots.cMon,230);
-    legend(legs.mon_legend);
-    if(D.sum.length){ h2('Annual summary'); kvTable(D.sum); }
-
-    newPage();
-    h1('Appendix E — Heat-wave reserve: storage beyond one night');
-    tag(D.cvTag);
-    pills([D.mult,D.cvSize,D.cvPeak,D.cvFloor]);
-    chart(shots.cCV,260);
-    legend(legs.cv_legend);
-    para('Read the curve left to right. 1× is one full night of charging — the size this report recommends, enough to '+
-         'hold the design day, starting and ending each day empty. Each step to the right adds storage that carries ice '+
-         'across days: banked on a mild night ahead of a heat wave, spent on days whose own nights are too warm to charge. '+
-         'The line is the annual peak that size can hold. It flattens at the physical floor — the hour when IT, ancillary '+
-         'and pumps alone are the whole draw, which no amount of ice can go beneath. Extra storage is heat-wave insurance '+
-         'down to that floor, and nothing past it.');
-    para(D.multHint);
-    para(D.cvNote);
+    title('Numbers and method');
+    { const SKIP=/^(Annual average PUE|Annual PEAK PUE|Peak facility demand|Design-day draw|IceBrick size|\u2014 usable as new IT|This is your current simulation ID)/;
+      const rows=(D.sum||[]).filter(r=>!SKIP.test(r[0])).map(r=>[String(r[0]).replace(/^—\s*/,'  '),String(r[1]).replace(/\s*—\s*/g,' · ')]);
+      const half=Math.ceil(rows.length/2), cw=(CW-28)/2, lw=cw*0.46, y0=y; let yMax=y;
+      [rows.slice(0,half),rows.slice(half)].forEach((col,ci)=>{ let yy=y0; const x=M+ci*(cw+28);
+        col.forEach(r=>{ setF(7.8,'normal',MUT); const l=wrap(r[0],lw-6); setF(7.8,'bold',INK); const v=wrap(r[1],cw-lw);
+          setF(7.8,'normal',MUT); T(l,x,yy+9); setF(7.8,'bold',INK); T(v,x+cw,yy+9,{align:'right'});
+          yy+=Math.max(l.length,v.length)*9.4+4; doc.setDrawColor(LINE); doc.line(x,yy,x+cw,yy); });
+        yMax=Math.max(yMax,yy); });
+      y=yMax+14; }
+    { const cd=chwDeparture();
+      setF(9.6,'bold',INK); need(16); T('Method',M,y+9); y+=15;
+      ['Weather: measured hourly ERA5 data for '+P.yr+'. The design day is the hottest day of the last '+P.N+' years of the 1976 to 2025 record ('+P.date+').',
+       'Chillers: one plant, all units unloading together, on the '+(D.chl||'chiller')+' datasheet. kW per ton is corrected to the loop temperature (about ±'+cd.eLo.toFixed(0)+'% on compressor kW).',
+       'Ice: dedicated ice builders on a colder glycol loop, owned by Nostromo under ESAS, charging only '+P.win+'.',
+       'Dispatch: the store discharges wherever demand would cross the ceiling and charges wherever there is room under it. The lowest feasible ceiling is found by bisection.',
+       'New IT = design-day headroom ÷ design-day PUE with IceBrick, so the new IT carries its own cooling.',
+       'Scope: a modelled estimate to size the opportunity, not a performance guarantee or a site design.'
+      ].forEach(t=>{ setF(8.6,'normal',INK); const L=wrap(t,CW-12); need(L.length*11+3); T('·',M,y+9); T(L,M+10,y+9); y+=L.length*11+3; });
+      y+=8; }
+    setF(7.6,'bold',MUT); need(26); T('SIMULATION ID · send it with a screenshot to reproduce this run exactly',M,y+8); y+=12;
+    setF(10,'bold',ACC); T(D.code,M,y+10); y+=20;
+  } else {
+    // baseline only, or Speed to Power: the year and the run ID
+    if(!D.s2p){ newPage(); title('The year today', D.yTag); chartA(shots.cYear,360); legendS(legs.y_legend,/ambient|wet-bulb/i); cap(D.yTot); }
+    newPage(); title('Numbers'); if(D.sum.length) kvTable(D.sum);
+    setF(10,'bold',ACC); need(20); T(D.code,M,y+10); y+=20;
   }
-
-  }
-  // ---- method ------------------------------------------------------------
-  newPage();
-  h1(D.next?'Appendix F — Method & assumptions':'Method & assumptions');
-  if(D.s2p) para('Speed to Power. The baseline year is the same 8,760-hour run. The event day is the typical DR day - the ambient regime averaged hour by hour across the ten coincident-peak days and their nights before - or any of those days the reader picks; '+
-       'the operational limit is the year\u2019s peak. The store is refilled on IceBrick\u2019s own ice circuit in one continuous block of the coldest hours of the night before, '+
-       'each hour up to the room under the operational limit at the ice circuit\u2019s COP (5 K colder than the facility loop, round-trip loss '+CHG_LOSS+'). Discharge ramps up linearly over 7 minutes before the '+
-       'window, holds a flat facility cut through it, and stops at its end. In every hour the store takes u kWth off the chillers; the remaining duty is priced by the same datasheet part-load curve as the '+
-       'baseline, at a lift reduced by the loop \u0394T share the ice carries. Firm curtailment is the minimum hourly reduction inside the window; the knee of the firm-versus-store curve is the elbow rule. '+
-       'Coincident peaks are the published 2025 hours for PJM, ERCOT, NYISO and ISO-NE; other grids, and the rest of the ten, are the site\u2019s hottest days.');
-  para('Weather. Eight thousand seven hundred and sixty hours are synthesised from the monthly climate normals of '+
-       'the selected hub — dry bulb and wet bulb, with a diurnal swing and a day-to-day persistence term. Fifty '+
-       'such years are generated; the design day is drawn from the return-period statistics of that record, and the '+
-       (wxrHas(W.hub)?'annual figures use MEASURED weather: the full hourly calendar year '+opYearTxt()+' (ERA5 reanalysis, '+
-        'Open-Meteo archive), and the N-year design day is the hottest day actually observed in the most recent N '+
-        'years of the 1976-2025 record, with its real date. The synthetic description below applies only to hubs '+
-        'without measured data. ':'')+
-       'typical year used for the annual figures is the median-peak year of the most recent twenty.');
-  para('Cascade. Each hour is walked through the selected cooling cascade stage by stage. Every stage sheds part of '+
-       'the available temperature difference, and what is left is what the compressor has to lift. Circulation '+
-       'pumps and CDU secondary pumps carry their own electric; the chiller\u2019s condenser fans are inside its '+
-       'datasheet kW, and on the open circuit the cooling towers carry theirs. All of it is inside the reported PUE.');
-  para('Part load. The plant is modelled as one plant: all installed units online, unloading together. That is the '+
-       'honest reading of a modern VSD screw estate and it is what the part-load curve in the datasheet describes. '+
-       'The one documented exception is the ice circuit, which is treated as a designated set of machines on their '+
-       'own colder loop, so night charging never appears on the part-load curve of the chillers holding the facility.');
-  para('Dispatch. The dispatcher is free in every hour: it discharges wherever the facility would otherwise breach '+
-       'the annual ceiling and charges wherever there is room beneath it, on the charging plant\u2019s own colder circuit. '+
-       'A greedy fill-to-the-brim pass settles feasibility, a backward just-in-time pass strips every ton-hour that is '+
-       'not needed, a mild night ahead of a hot run is used to buy down the days in that run whose own nights are too '+
-       'warm to charge cheaply, and the annual ceiling is then found by bisection. On the adiabatic cascade the '+
-       'with-IceBrick side has NO fixed spray trigger: the pads are a dispatched resource. In power optimisation '+
-       'the plan prices the pads only where the legacy bill already pays for them - above the trigger - and prices '+
-       'sub-trigger hours dry, so the ice is dispatched against their real demand and the peak a fixed trigger '+
-       'parks just beneath its own setpoint is shaved, not assumed away. The gallons are then re-dispatched '+
-       'freely inside the legacy water bill; with dry-cooler pads installed the charging hours additionally ride a '+
-       'wet free-cooling stage - the pads pull the coolers toward wet-bulb, the compressors stand down, and the '+
-       'room that opens is charged into, its water billed on the tons the pads carry. The old peak is '+
-       'never exceeded, the new peak is bought down first, and what is left goes where a gallon buys the most '+
-       'kilowatt-hours - the ice plant\u0027s own condensers included while charging, which flattens the '+
-       'night charge humps at full output - so annual water is no higher than the legacy 90 F trigger baseline. In water optimisation every hour is priced dry, banked ice '+
-       'holds the ceiling at today\u0027s peak, and the pads spray only where even a full discharge cannot. The '+
-       'BEFORE case keeps the fixed 90 F trigger throughout, as the operating practice the comparison is measured against.');
-  para('Reported peak. The peak facility demand with IceBrick is the greater of the leveller’s ceiling and the '+
-       'floor — the hour whose facility draw stays highest even with the entire compressor duty handed to the Storage. '+
-       'That is why the flat daytime plateau on the side-by-side chart can read slightly below the quoted '+
-       'peak: the plateau is the ceiling, the quoted number is the worse of the two.');
-  if(R.st){ const pe=peCalc();
-    para('Power envelope. '+(pe.grid
-      ? W.gc.toFixed(1)+' MW grid connection at '+Math.round(W.pePct)+'% operational ceiling = '+pe.E.toFixed(1)+' MW usable.'
-      : 'The '+(R.p.IT_kW/1000).toFixed(1)+' MW of IT needs a '+pe.feed.toFixed(1)+' MW substation feed at '+
-        Math.round(W.pePct)+'% usable.')+
-      ' At the N-year design day this envelope carries approximately '+pe.itB.toFixed(1)+' MW of IT before IceBrick; with IceBrick approximately '+
-      pe.itA.toFixed(1)+' MW - an extra '+pe.extra.toFixed(1)+' MW of IT (+'+(pe.itB>0?(100*pe.extra/pe.itB).toFixed(1):'0')+'%) inside the same envelope, from the same feed, '+
-      'with no new grid application.'); }
-  { const cd=chwDeparture();
-    para('Datasheet fidelity and margin of error. The chiller data is rated on 75.98 to 62.00 F (24.4 to 16.7 C) '+
-      'water. This analysis holds the facility loop at '+tA1(cd.lo)+
-      (cd.up?' before IceBrick and '+tA1(cd.hi)+' with it':'')+
-      ' - a departure of '+cd.dLo.toFixed(1)+' K'+(cd.up?' and '+cd.dHi.toFixed(1)+' K':'')+
-      ' from the rating point. kW per ton is carried to these temperatures by lift-normalisation of the published '+
-      'curve plus an evaporator-temperature (Carnot) correction of '+(cd.cLo>=0?'+':'')+cd.cLo.toFixed(1)+'%'+
-      (cd.up?' and '+(cd.cHi>=0?'+':'')+cd.cHi.toFixed(1)+'%':'')+' on COP. Effects the sheet cannot resolve at '+
-      'off-rating water - compressor map drift, heat-exchanger pinch, refrigerant envelope - leave an estimated '+
-      'residual uncertainty on compressor kW of about \u00b1'+cd.eLo.toFixed(0)+'%'+
-      (cd.up?' (before) and \u00b1'+cd.eHi.toFixed(0)+'% (with IceBrick)':'')+
-      ', roughly \u00b1(3% + 0.4% per kelvin of departure), applying to the mechanical-cooling share of the bill '+
-      'only - the IT, ancillary and pump base is unaffected. For departures beyond about 10 K, request a '+
-      'manufacturer selection at the actual supply and return temperatures before committing hardware.'); }
-  para('Scope. This is a modelled study built from climate normals and a single published chiller datasheet. It is '+
-       'an engineering estimate intended to size the opportunity, not a performance guarantee and not a substitute '+
-       'for a site-specific design.');
-
-  // ---- this run, in one line ---------------------------------------------
-  rule();
-  h2('This run');
-  para('Every input the engine read for this study is in the line below. Send it with a screenshot and the run is '+
-       'recoverable exactly - site, IT load, heat capture, cascade, hall type, rack supply temperature, SLA cap, CDU '+
-       'approach, facility supply before and after, ancillary fraction, design return period and Storage nights.');
-  need(30); setF(11.5,'bold',ACC); T(D.code,M,y+11); y+=24;
 
   // ---- footers -----------------------------------------------------------
   const n=doc.getNumberOfPages();
@@ -7585,7 +7482,7 @@ async function buildPDF(){
     T(D.code||'',PW/2,PH-22,{align:'center'});
     doc.setFontSize(7.6);
     T(i+' / '+n,PW-M,PH-22,{align:'right'});
-    try{ doc.addImage(NOS_LOGO_J,'JPEG',PW-M-56,PH-46,56,19.1); }catch(e){}
+    try{ doc.addImage(NOS_LOGO_J,'JPEG',PW-M-56,PH-54,56,19.1); }catch(e){}
   }
   return {doc:doc,D:D};
 }
@@ -9236,10 +9133,60 @@ function wlRun(){
     ddTrimTonh:sum(di.baseTh)/TON_KW, ddTrimH:di.baseTh.filter(t=>t>1).length,
     ddDisTonh:sum(di.disThX||[])/TON_KW, cyc};
 }
+
+// V3.28 CAN THE ICE BUILDERS REPLACE THE LIQUID HALL'S TRIM CHILLERS? (no solar only)
+// Without solar the builders charge at night and stand idle by day. Run direct on the warm liquid loop they make far
+// more tons than on -5 C glycol (the Climaveneta sheet keeps 57% of its 12/7 C nameplate on ice duty, so direct
+// capacity = ice nameplate / 0.57; warmer water than 12/7 would give more, not counted). Every hour of the 20 design
+// weeks and the typical year is walked: the builders serve the trim directly first (one unit held out for N+1), the
+// store carries what they cannot, and what is left of the builders recharges the store inside the window.
+// If nothing is ever left unmet, the trim chillers of the liquid loop can come out of the customer's capex.
+// Screening only: the power ceiling elsewhere in the report still assumes today's dispatch.
+const DIRECT_K=1/0.57;
+function trimReplace(r){
+  const p=R.p, st=R.st; if(!st||!r||!r.cyc) return null;
+  if(p.pv>0) return {skip:'solar'};
+  const liqOnly=!p.hyb&&W.hall!=='air'; if(!p.hyb&&!liqOnly) return {skip:'air'};
+  const T=TON_KW, unitRT=ICE_REF.kwthIce/T, iceNP=r.bldRT/WORK_PT, units=Math.max(1,Math.ceil(iceNP/unitRT-1e-6));
+  const navNP=Math.max(0,(units-1)*unitRT*(iceNP/(units*unitRT)));   // N+1: one unit out, the rest at their share
+  const dirCap=navNP*DIRECT_K, S=r.storeTonh, disCap=Math.max(r.disRT,1e-9);
+  const inWin=hh=>CHG_S>CHG_E?(hh>=CHG_S||hh<CHG_E):(hh>=CHG_S&&hh<CHG_E);
+  const thL=o=>(p.hyb?hybLoops(o,p).thL:facBaseline(o,p).th)/T;
+  const walk=(hrs,tag)=>{ let stock=S, miss=0, missH=0, pk=0, pkAt='', iceUse=0, dirTonh=0, trimH=0, trimTonh=0, worstDay=0, day=0;
+    for(let i=0;i<hrs.length;i++){ const o=hrs[i], t=thL(o); if(t>pk){pk=t;pkAt=(o.date?o.date+' ':'')+hh2(o.hh);} if(t>0.5){trimH++; trimTonh+=t;}
+      const direct=Math.min(t,dirCap); dirTonh+=direct;
+      let need=t-direct; const del=Math.min(need,stock,disCap); stock-=del; need-=del; iceUse+=del; day+=del;
+      if(need>0.5){ miss+=need; missH++; }
+      if(inWin(o.hh)){ const room=Math.max(0,navNP-direct/DIRECT_K)*WORK_PT; stock=Math.min(S,stock+room); }
+      if(o.hh===23){ if(day>worstDay)worstDay=day; day=0; } }
+    return {tag,miss,missH,pk,pkAt,iceUse,dirTonh,trimH,trimTonh,worstDay}; };
+  const key=W.hub, h=WXR&&WXR.hubs&&WXR.hubs[key], wks=(h&&h.weeks)?Object.keys(h.weeks):[];
+  const W20=wks.map(w=>{const ww=wxrWeek(key,w); return ww?walk(ww.hrs,w):null;}).filter(Boolean);
+  const Y=walk(typicalYear(key).hrs,'year');
+  const all=W20.concat([Y]), missH=all.reduce((a,o)=>a+o.missH,0), worst=all.reduce((a,o)=>o.pk>a.pk?o:a,all[0]);
+  const shortRT=Math.max(0,...all.map(o=>o.missH?o.pk-dirCap-disCap:0));
+  const liqRT=Math.max(...all.map(o=>o.pk));
+  return {ok:missH===0, units, unitRT, dirCap, disCap, S, liqRT, pkAt:worst.pkAt, missH, missWeeks:W20.filter(o=>o.missH).length,
+    yrTrimH:Y.trimH, yrTrimTonh:Y.trimTonh, yrDirect:Y.dirTonh, shortRT, hyb:!!p.hyb};
+}
+
+// V3.28 the replace-the-trim-chillers verdict under the plant cards
+function repText(x){ if(!x||x.skip) return null; const f=fmtInt, loop=x.hyb?'liquid hall':'liquid loop';
+  const head=x.ok?`Opportunity: the ice builders can replace the ${loop}'s trim chillers`:`The ${loop}'s trim chillers stay: the ice builders cannot cover them alone`;
+  const body=x.ok
+    ?`All ${f(x.liqRT)} RT of ${loop} trim can come out of the customer's capex. Outside the charge window the ${x.units} ice builders run direct on the warm loop (${f(x.dirCap)} RT with one unit held out for N+1), and the store covers the rest. No hour is left unmet across the 20 design weeks and the typical year. In the typical year the trim runs ${f(x.yrTrimH)} h, ${f(x.yrDirect)} ton-h of it direct from the builders.`
+    :`${f(x.missH)} hours go unmet (${x.missWeeks} of 20 design weeks). The trim peaks at ${f(x.liqRT)} RT (${x.pkAt}), against ${f(x.dirCap)} RT direct from the builders (N+1) plus ${f(x.disCap)} RT from the store. The shortfall is up to ${f(x.shortRT)} RT. The trim runs ${f(x.yrTrimH)} h in the typical year.`;
+  return {ok:x.ok, head, body}; }
+function repPaint(){ const e=$('wl_rep'); if(!e)return; const t=WLR&&repText(WLR.rep);
+  if(!t){ e.innerHTML=(WLR&&WLR.rep&&WLR.rep.skip==='solar')?`<div class="adcall" style="margin-top:12px">Replacing the trim chillers is not tested with solar on: the ice builders charge under the sun and cannot also carry the trim by day.</div>`:''; return; }
+  e.innerHTML=`<div style="margin-top:14px;padding:12px 14px;border-radius:8px;border-left:4px solid ${t.ok?'#0d9488':'#b7760f'};background:var(--panel2,rgba(13,148,136,.07))">
+    <div style="font-weight:700;color:${t.ok?'#0d9488':'#b7760f'};margin-bottom:4px">${t.head}</div>
+    <div style="font-size:13px;line-height:1.5">${t.body}</div>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:6px">Screening check: builders direct at their 12/7 &deg;C capacity (ice nameplate &divide; 0.57), store discharge as in this run, no solar. The power ceiling in this report still assumes today's dispatch.</div></div>`; }
 function adPaint(){
   if(!$('actAd')||!$('wl_head')||!R.st||!R.ddi) return;
-  try{ WLR=wlRun(); }catch(e){ console.error(e); $('wl_head').textContent='Case study error: '+(e&&e.message||e); return; }
-  wlPaint(); wlCharts();
+  try{ WLR=wlRun(); try{ WLR.rep=trimReplace(WLR); }catch(e){ console.error(e); WLR.rep=null; } }catch(e){ console.error(e); $('wl_head').textContent='Case study error: '+(e&&e.message||e); return; }
+  wlPaint(); try{repPaint();}catch(e){console.error(e);} wlCharts();
 }
 function wlPaint(){
   const r=WLR, p=R.p, tn=p.FWS-FIX.appr, none=r.raw<=1, pct=Math.round(100*r.cut);
@@ -9257,9 +9204,9 @@ function wlPaint(){
       ['Ice made a year',fmtInt(r.chgTonhY)+' ton-h'],['Charging electric a year',fmtInt(r.chgMWhY)+' MWh'],
       ['Reference machine',(W.chgFlat!=null)?('assumed flat '+W.chgFlat.toFixed(2)+' kW/ton'):('&asymp; '+Math.ceil(r.nRef)+' &times; YVAA0165 at '+Math.round(WORK_PT*100)+'%')],
       ['Per unit',(ICE_REF.rtIce*WORK_PT).toFixed(0)+' RT of ice ('+ICE_REF.rtIce.toFixed(0)+' RT nameplate)']])+
-    card('o3','With IceBrick','Trim chillers, reduced',fmtInt(r.rtAfter)+' RT','what the customer still installs',[
-      ['Avoided',fmtInt(r.rtAvoid)+' RT'],['Reduction',pct+'%'],
-      ['Held by','the store, every day, on a thermal ceiling'],['Water','0']]);
+    card('o3','With IceBrick','Avoided trim chillers',fmtInt(r.rtAvoid)+' RT','installed capacity the ice builders remove',[
+      ['Before IceBrick',fmtInt(r.rtTrim)+' RT'],['<b>After IceBrick, installed</b>','<b style="color:var(--chiller)">'+fmtInt(r.rtAfter)+' RT</b>'],
+      ['<b>Reduction</b>','<b>&minus;'+pct+'%</b>'],['Water','0']]);
   if(none){ $('wl_bars').innerHTML=''; }
   else {
     const mx=Math.max(r.rtTrim,r.bldRT,r.rtAfter,1);
