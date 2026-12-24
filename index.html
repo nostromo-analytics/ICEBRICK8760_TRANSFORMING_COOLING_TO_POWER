@@ -492,12 +492,47 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;
 .adcall{border-left:3px solid var(--water);background:var(--panel2);padding:11px 15px;border-radius:0 9px 9px 0;font-size:13px;color:var(--text);margin-top:14px;line-height:1.65}
 .adcall.warn{border-left-color:var(--today)}
 .adcall b{font-weight:600}
+/* V3.34 TWO EDITIONS. One page, two audiences: the first screen asks who is at the keyboard. The customer edition is
+   the same engine with fewer questions; anything marked data-int (or listed in INT_ONLY) is hidden from it. */
+#modegate{position:fixed;inset:0;z-index:9000;background:var(--bg);display:flex;align-items:center;justify-content:center;padding:24px max(16px,env(safe-area-inset-left,0px))}
+#modegate .mgin{max-width:760px;width:100%}
+#modegate .mgcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:22px}
+#modegate button.mgc{all:unset;cursor:pointer;display:block;padding:22px 22px 20px;border:1.5px solid var(--line);border-radius:14px;background:var(--panel)}
+#modegate button.mgc:hover,#modegate button.mgc:focus-visible{border-color:var(--chiller);box-shadow:0 0 0 3px rgba(13,148,136,.18)}
+#modegate .mgt{font-size:19px;font-weight:700;color:var(--text);margin:0 0 6px}
+#modegate .mgd{font-size:13.5px;line-height:1.5;color:var(--muted)}
+#modegate .mgk{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--chiller);margin-bottom:10px}
+.modepill{font-size:11px;letter-spacing:.12em;text-transform:uppercase;padding:6px 10px;border-radius:999px;border:1px solid var(--line);color:var(--muted);background:var(--panel);cursor:pointer}
+body.mode-cust [data-int]{display:none!important}
+.cust-only{display:none}
+.cust-inl{display:none}
+body.mode-cust .cust-inl{display:inline}
+body.mode-cust .cust-only{display:block}
 </style>
 </head>
 <body>
 
 <div class="wrap">
 
+<!-- ==================== V3.34 EDITION GATE ==================== -->
+<div id="modegate" role="dialog" aria-label="Choose the simulator edition">
+  <div class="mgin">
+    <p class="eyebrow" style="margin:0">IceBrick 8760 simulator</p>
+    <h1 style="margin:6px 0 0;line-height:1.1">Who is running this simulation?</h1>
+    <div class="mgcards">
+      <button class="mgc" id="mg_int"><div class="mgk">Internal</div><div class="mgt">Nostromo team</div>
+        <div class="mgd">The full simulator: every question, every engineering setting and every tool.</div></button>
+      <button class="mgc" id="mg_cust"><div class="mgk">Customer</div><div class="mgt">Customer-facing</div>
+        <div class="mgd">The same engine with the essential questions only. Everything else keeps its default.</div></button>
+    </div>
+    <form id="mg_codebox" style="display:none;margin-top:18px;max-width:420px" autocomplete="off">
+      <label for="mg_code" style="display:block;font-size:13px;color:var(--muted);margin-bottom:6px">Nostromo team code</label>
+      <div style="display:flex;gap:8px"><input id="mg_code" class="txtin" type="password" inputmode="numeric" style="flex:1;font-family:var(--mono);font-size:15px;padding:9px 12px">
+      <button class="btn pri" id="mg_code_go" type="submit">Enter</button></div>
+      <div id="mg_code_err" style="display:none;margin-top:6px;font-size:12.5px;color:#c0392b">That code is not right. Try again, or choose the customer edition.</div>
+    </form>
+  </div>
+</div>
 <div class="htop">
   <div class="hbrand">
     <div class="hlock"><img class="ilogo" alt="IceBrick" src="data:image/png;base64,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"><span class="h8760">8760</span><span class="hver">(v.43)</span></div>
@@ -508,6 +543,7 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;
       <button data-u="metric" class="on">Metric</button><button data-u="us">Imperial</button>
     </div>
     <button class="themebtn" id="theme"></button>
+    <button class="modepill" id="modepill" style="display:none" title="Switch edition"></button>
     <button class="btn ghost" id="restart" style="display:none;padding:8px 14px;font-size:13px">Start over</button>
   </div>
 </div>
@@ -549,9 +585,10 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;
     <div class="qstep" data-q="2">
       <div class="qnum">Question 3 of 8</div>
       <div class="qtitle">Name Your Power Envelope</div>
-      <p class="qhelp">Start from the number you have &mdash; the connection you were offered, or the IT you want to install. The other is derived at the design day.</p>
+      <p class="qhelp" data-int>Start from the number you have &mdash; the connection you were offered, or the IT you want to install. The other is derived at the design day.</p>
+      <p class="qhelp cust-only">Enter the IT you want to install. The connection it needs is derived at the design day.</p>
       <div class="slrow" style="margin-top:8px">
-        <div>
+        <div id="pe_gc_col">
           <div class="qtitle" style="font-size:17px;margin:0 0 8px">Choose your Substation feed (MW)</div>
           <div class="sl peroad" id="pe_grid_road" style="min-width:0">
             <label>Your number <span class="val" id="v_pe_gc">— MW</span></label>
@@ -574,7 +611,7 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;
           </div>
         </div>
       </div>
-      <div class="slrow" style="margin-top:18px">
+      <div class="slrow" id="pe_fixrow" style="margin-top:18px">
         <div class="sl">
           <label>Operational ceiling — usable share of the connection <span class="val" id="v_pp1">80%</span></label>
           <input type="range" id="i_pp1" min="70" max="90" step="1" value="80">
@@ -670,11 +707,16 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;
             <div class="hint">What leaves the plant and enters the coils. The same slider as in the next question &mdash; move either.</div>
           </div>
           <div class="sl">
+            <label>Chilled water back from the hall <span class="val" id="v_rr_h">28.0 &deg;C</span></label>
+            <input type="range" id="i_rr_h" min="19" max="65" step="0.5" value="28">
+            <div class="hint">What returns from the coils. Supply to return sets the loop range the dry coolers work on. The same setting as the return in the next question.</div>
+          </div>
+          <div class="sl" data-int>
             <label>Hot-aisle recirculation into the cold aisle <span class="val" id="v_rec_h">+0.0 K</span></label>
             <input type="range" id="i_rec_h" min="0" max="10" step="0.5" value="0">
             <div class="hint">Hot air that short-circuits the containment onto the server inlet. Raises the inlet and outlet shown; the chilled-water temperature, which prices the plant, is unchanged.</div>
           </div>
-          <div class="sl">
+          <div class="sl" data-int>
             <label>Condenser air recirculation factor <span class="val" id="v_hdr_h">+0.0 K</span></label>
             <input type="range" id="i_hdr_h" min="0" max="20" step="0.5" value="0">
             <div class="hint">Outdoors: the chillers&rsquo; own discharge recirculating over their intakes on days 2&ndash;5 of a heat wave. Applied above the trigger threshold.</div>
@@ -706,7 +748,7 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;
           <div class="sl">
             <label>Chilled water to the air hall <span class="val" id="v_hy_rsa">15.5 &deg;C</span></label>
             <input type="range" id="i_hy_rsa" min="7" max="27" step="0.5" value="15.5">
-            <div class="hint">What the air hall&rsquo;s chillers make for the fan-wall coils (Delta One: 60/75 &deg;F). The liquid hall&rsquo;s facility water comes from the next question: rack supply less the CDU approach.</div>
+            <div class="hint">What the air hall&rsquo;s chillers make for the fan-wall coils (Delta One: 60/75 &deg;F). The liquid hall&rsquo;s facility water comes from <span data-int>the next question</span><span class="cust-inl">the liquid racks below</span>: rack supply less the CDU approach.</div>
           </div>
           <div class="sl">
             <label>Chilled water back from the air hall <span class="val" id="v_hy_rra">25.5 &deg;C</span></label>
@@ -724,6 +766,7 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;
         </div>
         <div class="cf-note" id="hy_note"></div>
       </div>
+      <div id="cust_liq_slot" class="panel" style="margin-top:16px;display:none"><h3 class="cf-title">Liquid-cooled racks</h3></div>
     </div>
 
     <!-- Q5 — temperatures -->
@@ -829,7 +872,7 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;
 
       <!-- v195: industry-voice quote retired -->
 
-      <div class="slrow">
+      <div class="slrow" id="rs_row">
         <div class="sl">
           <label><span id="lb_rs">Supply temperature to the racks</span> <span class="val" id="v_rs">30.0 &#176;C</span></label>
           <input type="range" id="i_rs" min="18" max="45" step="0.5" value="30">
@@ -839,6 +882,11 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;
           <label>CDU approach <span class="val" id="v_cdu">4.0 K</span></label>
           <input type="range" id="i_cdu" min="0" max="5" step="0.5" value="4">
           <div class="hint" id="cduhint"></div>
+        </div>
+        <div class="sl" id="rrrow">
+          <label><span id="lb_rr">Return temperature from the racks</span> <span class="val" id="v_rr">40.0 &deg;C</span></label>
+          <input type="range" id="i_rr" min="19" max="65" step="0.5" value="40">
+          <div class="hint" id="rrhint">What comes back from the racks. Supply to return sets the loop range: a wider range lets the dry coolers carry more of the heat before a compressor starts.</div>
         </div>
       </div>
       <div class="slrow" id="chgselrow" style="margin-bottom:14px">
@@ -1067,8 +1115,9 @@ input[type=range]::-moz-range-thumb{width:17px;height:17px;border-radius:50%;
     <div class="chead">
       <div><h3 class="ctitle" style="border:none;padding:0;margin:0;text-transform:none;color:var(--text);font-size:15px">Change the water &mdash; then re-run from scratch</h3>
         <div class="ctag">Every number below is priced on these two. Slide to the water you want; the page asks before it re-runs.</div></div>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><span class="pill hot" id="res_busy" style="display:none">re-running 8,760 h&hellip;</span><span id="pv_ctl" style="display:none;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;font-family:var(--mono)" title="Solar behind the site meter: single-axis trackers, DC/AC 1.3. The grid draw is the facility less the solar, hour by hour."><label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="pv_on"> Solar</label><input type="number" id="pv_mw" class="txtin" min="1" max="300" step="1" value="10" style="width:64px;padding:3px 6px;font-family:var(--mono);font-size:12px"> MW AC</span><select class="txtin yrdd" title="Which year the 8,760 h run on" style="padding:6px 10px;font-family:var(--mono);font-size:12px;width:auto"><option value="design">Design-week year</option><option value="hot">Design-day year</option><option value="last">Last year (2025)</option></select></div>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end"><span class="pill hot" id="res_busy" style="display:none">re-running 8,760 h&hellip;</span><span id="pv_ctl" style="display:none;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;font-size:12px;font-family:var(--mono)" title="Solar behind the site meter: single-axis trackers, DC/AC 1.3. The grid draw is the facility less the solar, hour by hour."><label style="display:flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="pv_on"> Solar</label><input type="number" id="pv_mw" class="txtin" min="1" max="300" step="1" value="10" style="width:64px;padding:3px 6px;font-family:var(--mono);font-size:12px"> MW AC <button class="btn" id="pv_sug" style="padding:3px 9px;font-size:11.5px" title="Estimate the freed IT at five solar sizes on the binding weeks and suggest the knee">Suggest</button></span><select class="txtin yrdd" title="Which year the 8,760 h run on" style="padding:6px 10px;font-family:var(--mono);font-size:12px;width:auto"><option value="design">Design-week year</option><option value="hot">Design-day year</option><option value="last">Last year (2025)</option></select></div>
     </div>
+    <div class="hint" id="pv_hint" style="display:none;margin-top:8px;font-family:var(--mono);font-size:12px;line-height:1.6"></div>
     <div class="slrow" style="margin-top:14px">
       <div class="sl">
         <label><span id="lb_rs2">Supply temperature to the racks</span> <span class="val" id="v_rs2">35.0 &#176;C</span></label>
@@ -1857,7 +1906,7 @@ function typicalYear(key){                         // median-peak year of the LA
 // 42 C day with a 26 C night. The choice depends on the plant (supply temperature, cascade, charging curve), so it is
 // cached on those and evaluated once per results run; the pre-run panels keep the hottest-hour day, labelled as such.
 const DDI_CACHE={};
-function ddIceKey(){ return [((W.pvOn&&hasPV(W.hub))?'pv'+W.pvMW:'nopv'),W.hub,W.opYear,W.ch,W.N,W.IT,W.hc,W.cascade,W.hall,W.liqPct,W.RSa,W.prio,W.RS,W.RSmax,W.cduap,W.oh,W.chS,W.chE,W.hdr,W.chgFlat,W.mult,W.wmode,W.pads].join('|'); }   // v2.36: the nights carried pick the binding week - they belong in the key
+function ddIceKey(){ return [((W.pvOn&&hasPV(W.hub))?'pv'+W.pvMW:'nopv'),W.hub,W.opYear,W.ch,W.N,W.IT,W.hc,W.cascade,W.hall,W.liqPct,W.RSa,W.prio,W.RS,W.RSmax,W.cduap,W.oh,W.chS,W.chE,W.hdr,W.chgFlat,W.mult,W.wmode,W.pads,LDT()].join('|'); }   // v2.36: the nights carried pick the binding week - they belong in the key
 function designNIce(key,N){
   if(!(WXR&&wxrHas(key))) return designN(key,N);
   const ck=ddIceKey(); if(DDI_CACHE[ck]) return DDI_CACHE[ck];
@@ -2093,7 +2142,10 @@ function liftK(t){
 const dispRT=()=>W.IT<20?350:(W.IT<30?700:1050);
 const dispCnt=th=>(th/(dispRT()*TON_KW)).toFixed(1);
 const nUnits=kw=>Math.ceil(kw/CHILLER.kWth-1e-9);        // whole machines needed
-const FIX={appr:6, eps:0.80, loopdt:10};   // v176: supply-to-return always 10 K
+const FIX={appr:6, eps:0.80, loopdt:10};   // v176: supply-to-return always 10 K · V3.39: now the default of LDT()
+// V3.39 THE LOOP RANGE IS AN INPUT. Rack (or coil) return minus supply, default 10 K. The return moves with the supply,
+// so a supply scan keeps the range. Drives the dry-cooler split, the post-cooling cut and every loop picture.
+const LDT=()=>(W&&W.dtL>0)?W.dtL:FIX.loopdt;
 // INTEGRAL-COIL CHANGEOVER, READ OFF THE SHEET. The YVFA's Part Load Rating Data was taken
 // on its own 75.98 -> 62.00 F water. Against pure compressor physics (K/lift at the same
 // ambient and load) the sub-75 F rows show the free-cooling coil buys ~nothing NET in the
@@ -2151,7 +2203,7 @@ function copAt(o,FWS,p,x,hd,spray){
 //  which is a materially better place on the part-load curve than 100%, and this tool
 //  prices every hour from there instead of pretending the machines are pinned.
 const PLANT_RATIO=1.2;
-const VER='332'; const VER_NAME='Delta version';   // V3.00: the counter jumps to 3 (decided 8 Dec 2026); +0.01 per version from here
+const VER='339'; const VER_NAME='Delta version';   // V3.00: the counter jumps to 3 (decided 8 Dec 2026); +0.01 per version from here
 const VER_LABEL=VER[0]+'.'+VER.slice(1);   // v2.01: the run code keeps the integer build (201); the page shows 2.01
 // v144 NIGHT-FOGGING MODE. Third dispatch goal on the adiabatic cascade: the night wet free-cooling
 // stage runs to its full depth and the only water rule is a cap on the change in SITE WUE - added
@@ -2190,7 +2242,7 @@ function mechElHyb(o,FWS,p,th,hd,spray){ if(th<=1e-9)return 0; const g=hybParts(
 // kW electric of each chiller group for a total chiller duty th (ice already taken off in the chosen order)
 function hybParts(o,FWS,p,th,hd,spray){ if(th<=1e-9)return {A:0,L:0};
   const c=hybCut(o,p,th,spray), H=c.H, lift=(FWS-p.FWS)>1e-9;
-  const cA=lift?Math.min(PC_DT,(c.rA/Math.max(1e-9,H.QA))*(p.dtA||FIX.loopdt)):0, cL=lift?Math.min(PC_DT,(c.rL/Math.max(1e-9,H.QL))*FIX.loopdt):0;
+  const cA=lift?Math.min(PC_DT,(c.rA/Math.max(1e-9,H.QA))*(p.dtA||FIX.loopdt)):0, cL=lift?Math.min(PC_DT,(c.rL/Math.max(1e-9,H.QL))*LDT()):0;
   const xA=c.resA/(PLANT_RATIO*Math.max(1e-9,H.QA)), xL=c.resL/(PLANT_RATIO*Math.max(1e-9,H.QL));
   return {A:(c.resA>1e-9?c.resA/copAt(o,p.FWSa+cA,p,Math.min(1,xA),hd,spray):0),L:(c.resL>1e-9?c.resL/copAt(o,p.FWS+cL,p,Math.min(1,xL),hd,spray):0)}; }
 // v2.43 THE TWO CHILLER GROUPS, HOUR BY HOUR, for the load-profile chart. Before: each group's compressor at its own supply
@@ -2200,7 +2252,7 @@ function hybParts(o,FWS,p,th,hd,spray){ if(th<=1e-9)return {A:0,L:0};
 // circulation pump) - so the stack always lands exactly on the facility line.
 function hybYear(){
   if(!R||!R.p||!R.p.hyb||!R.base)return null;
-  const key=(R.st?'s':'b')+'|'+R.p.FWS+'|'+R.p.FWSa+'|'+R.p.liq+'|'+R.p.prio+'|'+R.p.ch+'|'+(R.base&&R.base.yrCal)+'|'+(R.st&&R.st.pkMW)+'|'+(R.p.pv||0);
+  const key=(R.st?'s':'b')+'|'+R.p.FWS+'|'+R.p.FWSa+'|'+R.p.liq+'|'+R.p.prio+'|'+R.p.ch+'|'+(R.base&&R.base.yrCal)+'|'+(R.st&&R.st.pkMW)+'|'+(R.p.pv||0)+'|'+LDT();
   if(R._hy&&R._hy.key===key)return R._hy;
   const p=R.p, b=R.base, hrs=typicalYear(W.hub).hrs, Q=p.IT_kW*p.hc, wa=1-p.liq, wl=p.liq;
   const A0=[],L0=[],A1=[],L1=[],I1=[];
@@ -2272,7 +2324,7 @@ function split(o,FWS,p,spray){
   return split1(o,FWS,p,spray);
 }
 function split1(o,FWS,p,spray,dtx){
-  const casc=p.cascade, dt=(dtx>0?dtx:FIX.loopdt), top=FWS+dt;   // V3.20 dtx: a loop's own supply-to-return range (air hall)
+  const casc=p.cascade, dt=(dtx>0?dtx:LDT()), top=FWS+dt;   // V3.20 dtx: a loop's own supply-to-return range (air hall)
   // v199 DRY-COOLER PADS, BY DAY. When the pads sit on the dry coolers and are on this hour, the coolers breathe air
   // pre-cooled toward the wet-bulb (FIX.eps of the depression) and leave water that much colder - on warm facility
   // water that alone can carry the loop and the compressors stop. Until v198 only the condensers felt the pads.
@@ -2488,7 +2540,7 @@ const ICE_TOL=0.002;          // MW. Below this the ceiling has stopped moving a
 // FWS + that cut: shorter lift (condenser side unchanged) and a warmer evaporator (the Carnot kT term),
 // worth about 3% of their electric per kelvin at design ambient. No discharge, no cut, no credit.
 const PC_DT=5;                                   // K - most the chillers' leaving water may rise while IceBrick post-cools
-const pcDT=(u,Q)=>Q>1e-9&&u>1e-9?Math.min(PC_DT,(u/Q)*FIX.loopdt):0;
+const pcDT=(u,Q)=>Q>1e-9&&u>1e-9?Math.min(PC_DT,(u/Q)*LDT()):0;
 const LIFT_GAIN=0;                               // retired in v182; kept so old references read zero
 // v160 NON-FIRM CHARGING FEED. The ice plant may hang on its own connection - a second substation, or a
 // non-firm agreement - that carries the charging draw at night and never appears on the customer's meter.
@@ -3592,7 +3644,7 @@ function computeIce(){
   // The curve is invariant to the IceBrick array; it only has to be rebuilt when the site, the plant or the
   // design-day return period moves. At roughly 12 ms per feasibility test this is a second of work,
   // and re-doing it on every drag of the size slider would be a second too many.
-  const key=[W.hub,W.cascade,W.IT,W.hc,W.FWS,W.FWShi,W.cduap,W.oh,W.N,W.chS,W.chE].join('|');
+  const key=[W.hub,W.cascade,W.IT,W.hc,W.FWS,W.FWShi,W.cduap,W.oh,W.N,W.chS,W.chE,LDT()].join('|');
   if(R.sweepKey!==key){
     // The curve starts at the single-night ceiling, which the storage pass reports separately because
     // above 1x its own `target` is already the carried one.
@@ -3936,7 +3988,7 @@ const S2P=(()=>{
     $('s2_li_s').textContent=`a lithium battery would need ${f1(L.mwh)} MWh usable at ${f1(r.red)} MW to do the same — with fire-suppression scope and cell degradation IceBrick does not have`;
     $('s2_pk').textContent='−'+f1(r.red)+' MW'; $('s2_pk_s').textContent=`${f1(r.fac)} → ${f1(r.facA)} MW at ${hh(L.pkH)}`;
     $('s2_dir').textContent='−'+f1(r.disp)+' MW'; $('s2_bon').textContent='−'+f1(r.bon)+' MW';
-    $('s2_bon_s').textContent=`· lift ${tD1(L.lift0)} → ${tD1(L.lift1)} (ice takes ${Math.round(100*L.sh)}% of the ${tD1(FIX.loopdt)} loop ΔT) and the datasheet part-load curve on the ${Math.round(100*(1-L.sh))}% that stays on the chillers${R.p.cascade===2?' · pads on through the event':''}`;
+    $('s2_bon_s').textContent=`· lift ${tD1(L.lift0)} → ${tD1(L.lift1)} (ice takes ${Math.round(100*L.sh)}% of the ${tD1(LDT())} loop ΔT) and the datasheet part-load curve on the ${Math.round(100*(1-L.sh))}% that stays on the chillers${R.p.cascade===2?' · pads on through the event':''}`;
     $('s2_kwt').textContent=KWTON(L.kr).toFixed(2)+' kW/ton';
     $('s2_kwt_s').textContent=`the chillers' worst work point of the discharge (${Math.round(L.kr*1000)} kW per MWth, COP ${(1/L.kr).toFixed(2)}) · every displaced ton-hour is valued here · ${CHILLER.short} datasheet carried by lift to your ${tA1(R.p.FWS)} facility water`;
     $('s2_chg').textContent=fInt(L.chgRT)+' RT';
@@ -4141,7 +4193,7 @@ let STEP=0; const NSTEP=9;
 // v145 THE FORK. Steps 6 and 7 belong to one branch each: 6 (the event) to Speed to Power, 7 (the
 // IceBrick tie-in) to Power Envelope. goStep walks over the one that is not on the chosen path.
 W.mode=W.mode||'pe'; W.s2start=14; W.s2dur=4; W.s2grid=null;
-const stepVisible=n=>(n===6||n===7)?false:true;   // v157: the event is set on the results page · v195: no Spike Shield question, no before/after animation
+const stepVisible=n=>(n===6||n===7)?false:((n===0||n===3||n===5)&&window.MODE==='cust')?false:true;   // V3.34/3.36: the customer edition has no Q1 (always Power Envelope) and no cascade question (true waterless only)   // v157: the event is set on the results page · v195: no Spike Shield question, no before/after animation
 function setMode(m){ W.mode=m; $('mode_pe').classList.toggle('sel',m==='pe'); $('mode_s2p').classList.toggle('sel',m==='s2p'); recap(); dots(); }
 $('mode_pe').addEventListener('click',()=>{setMode('pe'); goStep(1);});
 function syncNf(){ [...$('nfcgrid').children].forEach(x=>x.classList.toggle('sel',(x.dataset.nfc==='1')===!!W.nfc));
@@ -4325,10 +4377,10 @@ const HALLS={
     RS:36, RSmax:36, cduap:4, tmax:45}
 };
 function setHall(k){
-  if(W.hall===k)return;
+  if(W.hall===k){ try{syncCustSlot();}catch(e){} return; }
   const h=HALLS[k];
   W.hall=k; W.cduap=h.cduap; W.RS=h.RS; W.RSmax=h.RSmax;
-  applyHall(); try{syncRack(); syncHyb();}catch(e){}
+  applyHall(); try{syncRack(); syncHyb();}catch(e){} try{syncCustSlot();}catch(e){}
 }
 // Everything that has to read differently on the two sides, in one place.
 function applyHall(){
@@ -4382,6 +4434,7 @@ function syncRack(){
   const b=rsBounds();
   W.RS   = Math.min(b[1],Math.max(b[0],W.RS));
   W.RSmax=W.RS;   // v159 air · v195 every hall: one supply temperature, no SLA uplift
+  try{syncRR();}catch(e){}
   W.RSmax= Math.min(b[1],Math.max(b[0],Math.max(W.RSmax,W.RS)));
   W.FWS   = Math.round((W.RS   -W.cduap)*100)/100;
   W.FWShi = Math.round((W.RSmax-W.cduap)*100)/100;
@@ -4507,6 +4560,12 @@ bind('i_hdr_h','v_hdr_h',v=>{W.hdr=v; $('i_hdr').value=v; drawHallFlow();});
 $('i_rec_h').addEventListener('input',()=>{W_REC=parseFloat($('i_rec_h').value)||0; drawHallFlow();});
 bind('i_rsmax','v_rsmax',v=>{W.RSmax=Math.max(v,W.RS); syncRack();});
 bind('i_cdu','v_cdu',v=>{W.cduap=v; syncRack();});
+// V3.39 return sliders: both show the return temperature; both write the loop range (return - supply)
+function syncRR(){ const dt=LDT(), r=W.RS+dt;
+  [['i_rr','v_rr'],['i_rr_h','v_rr_h']].forEach(([i,v])=>{ const e=$(i); if(!e)return; e.min=String(W.RS+1); e.max=String(W.RS+25); e.value=String(r); const t=$(v); if(t)t.textContent=tA1(r)+' \u00b7 range '+tD1(dt); });
+  const lb=$('lb_rr'); if(lb) lb.textContent=(W.hall==='air')?'Chilled water back from the hall':'Return temperature from the racks'; }
+['i_rr','i_rr_h'].forEach(id=>{ const e=$(id); if(e) e.addEventListener('input',()=>{ W.dtL=Math.max(1,parseFloat(e.value)-W.RS); syncRR(); try{recap();}catch(x){} try{drawHallFlow();}catch(x){} }); });
+
 bind('i_hdr','v_hdr',v=>{W.hdr=v;});
 function syncBasisSel(){ try{syncHver();}catch(e){} const g=$('basis_sel'); if(!g)return; [...g.children].forEach(b=>b.classList.toggle('on',(b.dataset.b==='year')===!!W.yearBasis));
   const h=$('basis_hint'); if(h) h.innerHTML=W.yearBasis?'The store, the ice plant and the ceiling are solved on the measured year alone, the way an operating study would. The design week is still shown, as a check: what this system would hold on the N20 record is printed beside every freed-capacity number, and it is not a commitment.':'The store, the ice plant and the ceiling are solved on the worst week of the 20-year record; the measured year is then operated with that system. This is the basis the customer books capacity against.'; }
@@ -4527,10 +4586,68 @@ function syncYrDD(){ let wy=null,dy=null; try{ wy=sizingYearOf(W.hub); dy=design
 
 // V3.11 solar control on the results page (sites whose weather pack carries solar)
 function syncPV(){ const c=$('pv_ctl'); if(!c)return; const ok=hasPV(W.hub); c.style.display=ok?'inline-flex':'none';
-  $('pv_on').checked=!!(W.pvOn&&ok); $('pv_mw').value=W.pvMW; $('pv_mw').disabled=!W.pvOn; }
+  $('pv_on').checked=!!(W.pvOn&&ok); $('pv_mw').value=W.pvMW; $('pv_mw').disabled=!W.pvOn;
+  const sg=$('pv_sug'); if(sg) sg.disabled=!!yrBusy; const h=$('pv_hint'); if(h&&!ok) h.style.display='none'; }
 { const on=$('pv_on'), mw=$('pv_mw');
-  if(on) on.addEventListener('change',()=>{ W.pvOn=on.checked; syncPV(); rerunYear(); });
-  if(mw) mw.addEventListener('change',()=>{ const v=parseFloat(mw.value); if(!(v>0))return; W.pvMW=Math.min(300,Math.max(1,v)); syncPV(); if(W.pvOn) rerunYear(); }); }
+  if(on) on.addEventListener('change',()=>{ W.pvOn=on.checked; if(W.pvOn&&!W.pvTouched){ const est=PV_EST[pvEstKey()]; if(est&&est.pick) W.pvMW=est.pick.S; } syncPV(); rerunYear(); });
+  if(mw) mw.addEventListener('change',()=>{ const v=parseFloat(mw.value); if(!(v>0))return; W.pvMW=Math.min(300,Math.max(1,v)); W.pvTouched=true; syncPV(); if(W.pvOn) rerunYear(); });
+  const sg=$('pv_sug'); if(sg) sg.addEventListener('click',()=>pvSuggestRun(false)); }
+// V3.33 SOLAR SIZE, SUGGESTED. Five solar sizes (10, 20, 30, 40, 60% of the IT) are sized on the four weeks that bind
+// this run, each on two solar charge windows (06:00-15:00 and 00:00-16:00), with the engine's own week sizer; no year run,
+// no full window scan, so it takes seconds, not minutes. The freed IT is the firm figure: today's connection without solar
+// minus the ceiling, over the design-day PUE. The suggestion is the sweet spot Yaron asked for: the most freed IT while
+// the store stays cheap - climb the ladder while each step's added store costs at most PV_CAP ton-h per added MW of IT
+// (and the average stays under the cap too); the last accepted size is the preset. An estimate; the run at that size is the answer.
+const PV_EST={}; const PV_CAP=15000, PV_WINS=[[6,15],[0,16]];
+function pvLadder(){ return [0.1,0.2,0.3,0.4,0.6].map(f=>Math.max(1,Math.round(W.IT*f))).filter((v,i,a)=>a.indexOf(v)===i); }
+function pvEstKey(){ return 'pvq|'+ddIceKey().replace(/^(pv[\d.]+|nopv)\|/,''); }
+function pvQuickSteps(onDone){
+  const key=pvEstKey(); if(PV_EST[key]){ onDone(PV_EST[key]); return []; }
+  if(!(R.dn&&R.dn.scored&&R.dn.scored.length&&hasPV(W.hub))){ onDone(null); return []; }
+  const dates=R.dn.scored.slice().sort((a,b)=>b.C-a.C).slice(0,4).map(o=>o.date);
+  const it=W.IT, mUse=Math.max(1,W.mult||1), mKey=WK_MULTS.reduce((x,y)=>Math.abs(y-mUse)<Math.abs(x-mUse)?y:x);
+  const keepWin=[W.chS,W.chE], rows=[], steps=[];
+  pvLadder().forEach(S=>{ PV_WINS.forEach(([a,e])=>{ steps.push({lab:`${S} MW of solar, window ${hh2(a)} to ${hh2(e)}`,f:()=>{
+    W.chS=a; W.chE=e; syncWin(); const p2=Object.assign(P(),{pv:S}), pH2=pHi(p2), ROT=((24-CHG_S)%24+24)%24;
+    const ref=noSolarRef(p2,W.N); if(!ref) return; let best=null;
+    for(const d of dates){ const sw=sizeWeek(W.hub,d,pH2,pH2.FWS,ROT); if(!sw) continue; const C=sw.perM[mKey].C; if(!best||C>best.C) best={C,S1:sw.S1*mUse/TON_KW,plant:sw.plantRT,date:d}; }
+    if(!best) return; const freed=Math.max(0,(ref.mw-best.C)/(best.C/it));
+    const row={S,win:[a,e],freed,C:best.C,ref:ref.mw,store:best.S1,plant:best.plant,date:best.date,tph:freed>0.05?best.S1/freed:Infinity};
+    const cur=rows.find(r=>r.S===S); if(!cur) rows.push(row); else if(row.freed>cur.freed) Object.assign(cur,row); }}); }); });
+  steps.push({lab:'Choosing the knee',f:()=>{ W.chS=keepWin[0]; W.chE=keepWin[1]; syncWin();
+    rows.sort((a,b)=>a.S-b.S); let pick=null;
+    for(let k=0;k<rows.length;k++){ const r=rows[k], pv=rows[k-1];
+      r.margSolar=pv?(r.freed-pv.freed)/(r.S-pv.S):null;                                   // MW IT per added MW of solar
+      r.margStore=pv?((r.freed-pv.freed)>0.05?(r.store-pv.store)/(r.freed-pv.freed):Infinity):r.tph;   // ton-h per added MW of IT
+      if(r.freed>0.05&&r.tph<=PV_CAP&&r.margStore<=PV_CAP&&(!pv||r.freed>pv.freed+0.05)) pick=r; else if(pick) break; }
+    if(!pick&&rows.length) pick=rows.reduce((a,b)=>(b.tph<a.tph?b:a));
+    PV_EST[key]={rows,pick,ladder:pvLadder()}; onDone(PV_EST[key]); }});
+  return steps; }
+function pvSuggestRun(auto){ if(yrBusy||!hasPV(W.hub)||!R.dn) return; const key=pvEstKey();
+  const paint=est=>{ pvPaintHint(est); try{syncPV();}catch(e){} };
+  if(PV_EST[key]){ paint(PV_EST[key]); return; }
+  const steps=pvQuickSteps(paint); if(!steps.length) return;
+  yrBusy=true; try{syncPV();}catch(e){} const t0=performance.now(); let i=0;
+  const nx=()=>{ if(i>=steps.length){ yrProg(false); yrBusy=false; try{syncPV();}catch(e){} return; }
+    yrProg(true,'Estimating the solar size: '+steps[i].lab+'\u2026',i,steps.length,t0);
+    setTimeout(()=>{ try{ steps[i].f(); }catch(e){ console.error(e); } i++; nx(); },30); };
+  setTimeout(nx,20); }
+function pvPaintHint(est){ const h=$('pv_hint'); if(!h) return; if(!est||!est.rows||!est.rows.length){ h.style.display='none'; return; }
+  const f1=v=>v.toFixed(1), fk=v=>isFinite(v)?fmtInt(v):'\u2014', on=!!(W.pvOn&&hasPV(W.hub)), cur=on?+W.pvMW:null, rows=est.rows, pick=est.pick;
+  const cell=r=>`<b>${r.S} MW</b> \u2192 est. +${f1(r.freed)} MW IT, ${fk(r.store)} ton-h (${fk(r.tph)} ton-h/MW)`;
+  const nextOf=r=>{ const i=rows.indexOf(r), nx=rows[i+1]; return nx?` The next step to ${nx.S} MW would add ${f1(Math.max(0,nx.freed-r.freed))} MW IT at ${fk(nx.margStore)} ton-h per added MW.`:''; };
+  let html='';
+  if(on&&cur!=null){ let pe=null; try{pe=peCalc();}catch(e){}
+    const below=rows.filter(r=>r.S<cur).slice(-1)[0], above=rows.find(r=>r.S>cur);
+    html+=`<b>Solar ${cur} MW, this run:</b> +${pe?f1(pe.extra):'?'} MW IT. For direction: `+[below,above].filter(Boolean).map(cell).join(' \u00b7 ');
+    if(pick&&pick.S!==cur) html+=` \u00b7 sweet spot by the store: ${pick.S} MW (est. +${f1(pick.freed)} MW IT, ${fk(pick.tph)} ton-h/MW) <a href="#" id="pv_use" style="color:var(--water)">use it</a>`;
+    else if(pick) html+=` \u00b7 this is the sweet spot by the store${nextOf(pick)}`; }
+  else if(pick){ const others=rows.filter(r=>r.S!==pick.S); const lo=others.filter(r=>r.S<pick.S).slice(-1)[0], hi=others.find(r=>r.S>pick.S);
+    html+=`<b>Suggested solar: ${pick.S} MW AC</b> \u2014 est. +${f1(pick.freed)} MW IT with ${fk(pick.store)} ton-h (${fk(pick.tph)} ton-h/MW), the most IT the store still buys at under ${fmtInt(PV_CAP)} ton-h per added MW.${nextOf(pick)} `+
+      `Also: `+[lo,hi].filter(Boolean).map(cell).join(' \u00b7 ')+` <a href="#" id="pv_use" style="color:var(--water)">run it</a>`; }
+  html+=`<span style="color:var(--faint)"> \u00b7 estimates on the four binding weeks, two solar windows, no year run; the run is the answer.</span>`;
+  h.innerHTML=html; h.style.display='';
+  const u=$('pv_use'); if(u) u.addEventListener('click',ev=>{ ev.preventDefault(); if(!pick||yrBusy) return; W.pvOn=true; W.pvMW=pick.S; W.pvTouched=true; syncPV(); rerunYear(); }); }
 let yrBusy=false;
 // V3.30 THE RE-RUN SHOWS ITS PROGRESS. A solar or year change re-runs the window scan, the 8,760 h, the design week
 // and the ice sizing; with solar on that is 12 windows each sized in full and can take a minute or two. The work is
@@ -4561,7 +4678,7 @@ function rerunYear(){ if(yrBusy)return; yrBusy=true; showEl('res_busy'); documen
   jobs.push({lab:'Redrawing the results',f:()=>{ refreshAll(); try{paintRunCode();}catch(e){} try{paintRunMatrix();}catch(e){} try{syncAwSel();}catch(e){} }});
   let i=0;
   const end=()=>{ try{ syncWizLabels(); recap(); }catch(e){} yrProg(false); const b=$('res_busy'); if(b)b.innerHTML='re-running 8,760 h&hellip;';
-    hideEl('res_busy'); yrBusy=false; syncYrDD(); try{syncPV();}catch(e){} };
+    hideEl('res_busy'); yrBusy=false; syncYrDD(); try{syncPV();}catch(e){} setTimeout(()=>{ try{pvSuggestRun(true);}catch(e){console.error(e);} },400); };
   const nx=()=>{ if(i>=jobs.length){ yrProg(true,'Done',jobs.length,jobs.length,t0); setTimeout(end,350); return; }
     yrProg(true,jobs[i].lab+'…',i,jobs.length,t0);
     setTimeout(()=>{ try{ jobs[i].f(); }catch(e){ console.error(e); } i++; nx(); },40); };
@@ -4584,7 +4701,7 @@ bind('i_hdt','v_hdt',v=>{W.hdT=v; HDR_GATE=((v-32)*5)/9;});
 // each column prices the other reading live, at the N-year DESIGN-DAY peak - the hour the
 // feed must actually survive - using a reference-size design-day run cached per config.
 function peK(){
-  const key=[W.hub,W.ch,W.cascade,W.hall,W.liqPct,W.RSa,W.prio,W.hc,W.FWS,W.oh,W.hdr,W.N].join('|');
+  const key=[W.hub,W.ch,W.cascade,W.hall,W.liqPct,W.RSa,W.prio,W.hc,W.FWS,W.oh,W.hdr,W.N,LDT()].join('|');
   if(peK._k&&peK._key===key)return peK._k;
   const p={IT_kW:20000,hc:W.hc,FWS:W.FWS,FWShi:Math.max(W.FWShi,W.FWS),cduap:W.cduap,cascade:W.cascade,oh:W.oh,hdr:W.hdr||0,
     ch:W.ch||'yvfa',hyb:W.hall==='hybrid',liq:(W.liqPct||30)/100,FWSa:W.RSa,dtA:Math.max(1,(W.RRa!=null?W.RRa:W.RSa+FIX.loopdt)-W.RSa),prio:W.prio||'liquid'};
@@ -4791,7 +4908,7 @@ function drawCascFlow(){
   const p=P(), {o,dn}=cfPeakHour(), FWS=W.FWS, Q=W.IT*1000*W.hc, RT=Q/TON_KW, casc=W.cascade;
   // v2.23: the sketch follows the day/night switch — the coolest hour of the same design day when 'night' is chosen
   let oS=o; if(CF_HOUR==='night'&&dn.designDay&&dn.designDay.length){ oS=dn.designDay[0]; dn.designDay.forEach(q=>{ if(q.T<oS.T)oS=q; }); }
-  const sp=split(oS,FWS,p), dt=FIX.loopdt, tRet=FWS+dt, frac=x=>Math.max(0,Math.min(1,(x-FWS)/dt));
+  const sp=split(oS,FWS,p), dt=LDT(), tRet=FWS+dt, frac=x=>Math.max(0,Math.min(1,(x-FWS)/dt));
   const stages=[{k:'dc',name:'Dry Cooler',f:sp.fDry}];
   if(casc===3)stages.push({k:'ct',name:'Cooling Tower',f:sp.fWet});
   stages.push({k:casc===2?'ad':'ac',name:casc===2?'Adiabatic Chiller':'Air-Cooled Chiller',f:sp.fChill,chiller:true});
@@ -4854,7 +4971,7 @@ function drawHallFlow(){
   $('hf_sl_air').style.display=''; $('hf_sl_liq').style.display='none';
   $('i_rs_h').value=W.RS; $('v_rs_h').textContent=tA1(W.RS); $('i_rec_h').value=W_REC; $('v_rec_h').textContent='+'+tD1(W_REC); $('i_hdr_h').value=W.hdr||0; $('v_hdr_h').textContent='+'+tD1(W.hdr||0);
   $('i_rs_l').value=W.RS; $('v_rs_l').textContent=tA1(W.RS); $('i_cdu_l').value=W.cduap; $('v_cdu_l').textContent=tD1(W.cduap);
-  const dt=FIX.loopdt; let html='';
+  const dt=LDT(); let html='';
   const VW=1000, VH=320, yM=186, yR=275, yT=60, xE=45, R=30;
   const pct=(x,v)=>(100*x/v).toFixed(2)+'%';
   const PP=(d,col,cls='')=>`<path class="cf-pipe thin ${cls}" d="${d}" stroke="${col}"/>`, D=d=>`<path class="cf-dash" d="${d}"/>`;
@@ -4885,9 +5002,9 @@ function drawHallFlow(){
   st.innerHTML=html;
 }
 function goStep(n){
-  const dir=n>=STEP?1:-1; n=Math.max(0,Math.min(NSTEP-1,n));
-  while(!stepVisible(n)&&n>0&&n<NSTEP-1)n+=dir;
-  STEP=Math.max(0,Math.min(NSTEP-1,n));
+  const lo=(window.MODE==='cust')?1:0, dir=n>=STEP?1:-1; n=Math.max(lo,Math.min(NSTEP-1,n));
+  while(!stepVisible(n)&&n>lo&&n<NSTEP-1)n+=dir;
+  STEP=Math.max(lo,Math.min(NSTEP-1,n));
   {const vis=[...Array(NSTEP).keys()].filter(stepVisible); vis.forEach((q,i)=>{const e=document.querySelector('.qstep[data-q="'+q+'"] .qnum'); if(e)e.textContent='Question '+(i+1)+' of '+vis.length;});}
   document.querySelectorAll('.qstep').forEach(q=>q.classList.toggle('on',+q.dataset.q===STEP));
   const wi=$('wizintro'); if(wi)wi.style.display=(STEP===0?'':'none');
@@ -4983,7 +5100,7 @@ function parseRunCode(t){
   // parseFloat, not unary plus: a pasted "…MU1.25." drags its sentence-final dot into the capture,
   // and parseFloat shrugs that off where +'1.25.' turns the whole run into NaN
   const F=x=>parseFloat(x);
-  const o={ver:m[1], hub, IT:F(m[3]), hc:F(m[4])/100, cascade:+m[5], hall:m[6]==='AIR'?'air':(m[6]==='HYB'?'hybrid':'liquid'), autoWin:/-AW(?:-|$)/.test(t), opYear:/-DY(?:-|$)/.test(t)?'design':(/-DH(?:-|$)/.test(t)?'hot':'last'), pvOn:/-PV[\d.]+(?:-|$)/.test(t), pvMW:(t.match(/-PV([\d.]+)(?:-|$)/)||[0,W.pvMW])[1]*1, ch:/-CHYVAA(?:-|$)/.test(t)?'yvaa':'yvfa', hy:(function(){const q=/-HY(\d+)A([\d.]+)(?:R([\d.]+))?P([LAS])(?:-|$)/.exec(t); return q?{liq:+q[1],rsa:parseFloat(q[2]),rra:(q[3]!=null?parseFloat(q[3]):null),prio:q[4]==='A'?'air':(q[4]==='S'?'split':'liquid')}:null;})(),
+  const o={ver:m[1], hub, IT:F(m[3]), hc:F(m[4])/100, cascade:+m[5], hall:m[6]==='AIR'?'air':(m[6]==='HYB'?'hybrid':'liquid'), autoWin:/-AW(?:-|$)/.test(t), opYear:/-DY(?:-|$)/.test(t)?'design':(/-DH(?:-|$)/.test(t)?'hot':'last'), pvOn:/-PV[\d.]+(?:-|$)/.test(t), pvMW:(t.match(/-PV([\d.]+)(?:-|$)/)||[0,W.pvMW])[1]*1, ch:/-CHYVAA(?:-|$)/.test(t)?'yvaa':'yvfa', dtL:(function(){const q=/-LR([\d.]+)(?:-|$)/.exec(t); return q?parseFloat(q[1]):FIX.loopdt;})(), hy:(function(){const q=/-HY(\d+)A([\d.]+)(?:R([\d.]+))?P([LAS])(?:-|$)/.exec(t); return q?{liq:+q[1],rsa:parseFloat(q[2]),rra:(q[3]!=null?parseFloat(q[3]):null),prio:q[4]==='A'?'air':(q[4]==='S'?'split':'liquid')}:null;})(),
            RS:F(m[7]), RSmax:F(m[8]), cduap:F(m[9]), FWS:F(m[10]), FWShi:F(m[11]), oh:F(m[12])/100, hdr:m[13]!=null?F(m[13]):0, chS:m[14]!=null?Math.round(F(m[14]))%24:22, chE:m[15]!=null?Math.round(F(m[15])):10, N:F(m[16]), mult:F(m[17]), gc:m[18]!=null?F(m[18]):0, pePct:m[19]!=null?F(m[19]):80, hdT:m[20]!=null?F(m[20]):90, wmode:(m[21]==='WO'&&+m[5]===2)?'water':((m[21]==='PW'&&+m[5]===2)?'pw':((m[22]!=null&&+m[5]===2)?'night':'power')), nfCap:(m[22]!=null?F(m[22]):NF_CAP_DEFAULT),
            pads:(m[23]==='C'?'cond':(m[23]==='D'?'dry':'both')), mode:(m[24]!=null?'s2p':'pe'), s2start:(m[24]!=null?+m[24]:14), s2dur:(m[25]!=null?+m[25]:4), s2grid:(m[26]||null), nfc:/-NFCB?(?:-|$)/.test(t), nfb:/-NFCB(?:-|$)/.test(t), nfMW:(function(){const q=/-NFM([\d.]+)(?:-|$)/.exec(t); return q?parseFloat(q[1]):0;})(), pkw:(m[28]!=null?+m[28]:0), trig:(m[29]!=null?F(m[29]):null),
            ddIce:/-DDI(?:-|$)/.test(t), yearBasis:/-YR(?:-|$)/.test(t), chgFlat:(function(){const q=/-CE([\d.]+)(?:-|$)/.exec(t); return q?parseFloat(q[1]):null;})()};
@@ -5000,6 +5117,7 @@ function runFromCode(){
   W.hub=o.hub; W.IT=o.IT; W.hc=o.hc; W.cascade=o.cascade;
   if(W.hall!==o.hall){W.hall=o.hall;}
   W.ch=o.ch||'yvfa'; try{syncChSel();}catch(e){}
+  W.dtL=(o.dtL>0?o.dtL:FIX.loopdt); try{syncRR();}catch(e){}
   W.opYear=o.opYear||'last'; W.autoWin=!!o.autoWin; try{syncAwSel();}catch(e){} W.pvOn=!!o.pvOn; if(o.pvMW>0)W.pvMW=o.pvMW; try{syncPV();}catch(e){}
   if(o.hall==='hybrid'){ const h=o.hy||{liq:70,rsa:15.5,prio:'air'}; W.liqPct=h.liq; W.RSa=h.rsa; W.RRa=(h.rra!=null?h.rra:null); W.prio=h.prio; }
   W.cduap=o.hall==='air'?0:o.cduap; W.RS=o.RS; W.RSmax=o.RSmax;
@@ -5657,6 +5775,7 @@ function revealNextLevel(){
       ['actW','act5','act6','act7','act8','actApp','actAd','act9'].forEach((a,i)=>setTimeout(()=>$(a).classList.add('in'),100+i*220));
       setTimeout(()=>{try{w100Search();}catch(e){console.error(e);}},900);
       NEXTOPEN=true;
+      setTimeout(()=>{ try{pvSuggestRun(true);}catch(e){console.error(e);} },1600);
       {const ym=$('y_mode'); if(ym){ ym.style.display=''; }}
       showEl('act_pdf'); paintRunCode();
       btn.textContent='Scroll down — it is all below';
@@ -6869,6 +6988,41 @@ function restart(){
   goStep(0); window.scrollTo({top:0,behavior:'smooth'});
 }
 $('restart').addEventListener('click',restart);
+// V3.34 EDITION GATE. MODE = 'int' | 'cust'. INT_ONLY lists the element ids the customer edition hides (filled from
+// Yaron's list); any element can also carry data-int in the markup. The engine never reads MODE: a run code gives the
+// same result in both editions.
+var MODE=null;
+// V3.37 the customer edition asks the liquid racks' supply and CDU approach on the hall question (Q5 is skipped):
+// the same row of sliders is moved, not copied, so the engine reads exactly the controls it always read.
+function syncCustSlot(){ const row=$('rs_row'), slot=$('cust_liq_slot'); if(!row||!slot)return;
+  const cust=window.MODE==='cust', liq=W.hall!=='air';
+  if(cust){ if(row.parentNode!==slot) slot.appendChild(row); slot.style.display=liq?'':'none'; }
+  else { const home=$('chgselrow'); if(row.parentNode===slot&&home) home.parentNode.insertBefore(row,home); slot.style.display='none'; } try{drawHallFlow();}catch(e){} try{syncRR();}catch(e){} }
+
+const INT_ONLY=['pe_gc_col','pe_fixrow'];   // V3.35 list from Yaron, 24 Dec: Q1 gone (stepVisible), substation-feed road, ceiling + ancillary sliders
+function setSl(id,v){ const e=$(id); if(!e)return; e.value=String(v); e.dispatchEvent(new Event('input',{bubbles:true})); }
+function applyMode(m){ MODE=m; document.body.classList.toggle('mode-cust',m==='cust'); document.body.classList.toggle('mode-int',m==='int');
+  INT_ONLY.forEach(id=>{ const e=document.getElementById(id); if(e) e.setAttribute('data-int',''); });
+  const pill=$('modepill'); if(pill){ pill.style.display='inline-block'; pill.textContent=m==='cust'?'Customer edition':'Internal edition'; }
+  const g=$('modegate'); if(g) g.style.display='none';
+  if(m==='cust'&&STAGE==='wiz'){ try{ setMode('pe'); }catch(e){} setSl('i_oh',10); setSl('i_pp1',80);
+    W.cascade=1; W.wmode='pw'; try{ [...$('cascgrid').children].forEach(x=>x.classList.toggle('sel',x.dataset.c==='1')); const wm=$('wmwrap'); if(wm)wm.style.display='none'; drawCascFlow(); }catch(e){} recap(); if(STEP<1) goStep(1); else goStep(STEP); }
+  else if(STAGE==='wiz') goStep(STEP);
+  syncCustSlot();
+  try{ sessionStorage.setItem('ib_mode',m); }catch(e){} }
+// V3.38 the internal edition asks for the Nostromo team code once per browser session (a light lock, not security:
+// the code sits in the page source).
+const INT_CODE='1984';
+function intUnlocked(){ try{ return sessionStorage.getItem('ib_int_ok')==='1'; }catch(e){ return false; } }
+$('mg_int').addEventListener('click',()=>{ if(intUnlocked()){ applyMode('int'); return; }
+  $('mg_codebox').style.display='block'; $('mg_code_err').style.display='none'; $('mg_code').value=''; $('mg_code').focus(); });
+$('mg_codebox').addEventListener('submit',e=>{ e.preventDefault();
+  if($('mg_code').value.trim()===INT_CODE){ try{ sessionStorage.setItem('ib_int_ok','1'); }catch(e2){} $('mg_codebox').style.display='none'; applyMode('int'); }
+  else { $('mg_code_err').style.display='block'; $('mg_code').select(); } });
+$('mg_cust').addEventListener('click',()=>{ $('mg_codebox').style.display='none'; applyMode('cust'); });
+$('modepill').addEventListener('click',()=>{ const g=$('modegate'); if(g) g.style.display='flex'; });
+(function(){ let m=null; try{ m=sessionStorage.getItem('ib_mode'); }catch(e){} if(m==='cust'||(m==='int'&&intUnlocked())) applyMode(m); })();
+
 $('go_again').addEventListener('click',restart);
 
 
@@ -7608,6 +7762,7 @@ function runCode(){
    .concat(W.autoWin?['AW']:[])
    .concat((W.pvOn&&hasPV(W.hub))?['PV'+(+W.pvMW).toFixed(1)]:[]).concat((W.opYear==='design'&&designYearOf(W.hub))?['DY']:[]).concat((W.opYear==='hot'&&designYearOf(W.hub))?['DH']:[])
    .concat(W.ch==='yvaa'?['CHYVAA']:[])
+   .concat((W.dtL>0&&Math.abs(W.dtL-FIX.loopdt)>0.05)?['LR'+(Math.round(W.dtL*10)/10)]:[])
    .concat(W.hall==='hybrid'?['HY'+Math.round(W.liqPct)+'A'+(Math.round(W.RSa*10)/10)+(W.RRa!=null?'R'+(Math.round(W.RRa*10)/10):'')+'P'+({air:'A',split:'S'}[W.prio||'liquid']||'L')]:[])
    .concat(W.yearBasis?['YR']:(W.ddIce?['DDI']:[])).concat((W.chgFlat!=null)?['CE'+(Math.round(W.chgFlat*100)/100)]:[])   // v2.33: -YR sizes on the operating year alone   // v2.30: design day by ice performance · flat charging kW/ton
    .join('-');
@@ -8205,7 +8360,7 @@ function mountNbAnim(rootId,scen,statusId){
 mountNbAnim('animA',1,'animA_st');
 mountNbAnim('animB',2,'animB_st');
 
-applyHall(); try{syncHyb();}catch(e){} syncWizLabels(); recap(); dots(); goStep(0); applyTheme();
+applyHall(); try{syncHyb();}catch(e){} try{syncRR();}catch(e){} syncWizLabels(); recap(); dots(); goStep(0); applyTheme();
 function syncHver(){ document.querySelectorAll('.hver').forEach(e=>e.textContent='V'+VER_LABEL+' \u00b7 '+VER_NAME+(W.yearBasis?' \u00b7 year '+opYearCal():(W.ddIce?((typeof wxrWeeks==='function'&&wxrWeeks(W.hub))?' \u00b7 design week':' \u00b7 ice-day'):''))); }
 syncHver();
   if(WXR){const f=document.getElementById('foot_note');
@@ -8940,7 +9095,7 @@ function adCharts(){
 let chAdR=null, AD_RV='dd';
 function adPaintRepl(){
   const r=ADR; if(!r) return; const X=r.X, appr=FIX.appr, tn=X.FWS-appr;
-  $('ad_r_tag').textContent=`${HUBS[W.hub].name} · ${W.IT} MW IT · supply ${tA1(X.FWS)} · return ${tA1(X.FWS+FIX.loopdt)}`;
+  $('ad_r_tag').textContent=`${HUBS[W.hub].name} · ${W.IT} MW IT · supply ${tA1(X.FWS)} · return ${tA1(X.FWS+LDT())}`;
   const need=AD.pmode!=='fixed';
   $('ad_r_lead').innerHTML=`At ${tA1(X.FWS)} supply the dry coolers make supply on their own whenever the dry-bulb is below <b>${tA1(tn)}</b>, the supply minus their ${appr} K approach. Above that line a plant without pads has to buy chillers to trim the rest. Plant A ${need?'wets its pads instead, only as deep as it takes to pull the air back under that line':'wets its pads at full depth above the trigger'}: the air reaching the coils drops toward the wet-bulb, the coolers go back to making supply, and water does the chillers&rsquo; job.`;
   const wd=r.dA.reduce((a,h)=>a+h.w,0);
@@ -8957,7 +9112,7 @@ function adPaintRepl(){
 }
 function adChartR(){
   if(typeof Chart==='undefined'||!ADR) return;
-  const c=C(), r=ADR, X=r.X, A=c.amb==='#e6982b'?'#b9760f':'#f5a623', top=X.FWS+FIX.loopdt;
+  const c=C(), r=ADR, X=r.X, A=c.amb==='#e6982b'?'#b9760f':'#f5a623', top=X.FWS+LDT();
   if(chAdR){chAdR.destroy();chAdR=null;} killChart('cAdR');
   const leave=Ta=>Math.min(top,Math.max(X.FWS,Ta+FIX.appr));
   let cfg, n, fmt, items;
